@@ -1,15 +1,19 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
-/** Every test fails if the page logs an error; each test starts on the analysis page. */
-export const test = base.extend<{ consoleErrors: void }>({
+/**
+ * Every test fails if the page logs an error; each test starts on the analysis page.
+ * A test that provokes errors on purpose lists them with `test.use({ expectedConsoleErrors: [...] })`.
+ */
+export const test = base.extend<{ consoleErrors: void; expectedConsoleErrors: RegExp[] }>({
+  expectedConsoleErrors: [[], { option: true }],
   consoleErrors: [
-    async ({ page }, use) => {
+    async ({ page, expectedConsoleErrors }, use) => {
       const errors: string[] = []
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto('/')
       await use()
-      expect(errors).toEqual([])
+      expect(errors.filter((e) => !expectedConsoleErrors.some((re) => re.test(e)))).toEqual([])
     },
     { auto: true },
   ],

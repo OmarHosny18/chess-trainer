@@ -1,13 +1,13 @@
 # Architecture — how everything works
 
 > Companion to `docs/PROGRESS.md` (status/next). Keep this in sync when a design changes.
-> Last updated: 2026-12-10
+> Last updated: 2026-12-10 (session 2, Phase 4)
 
 ## 1. Stack & layout
 - **Vite 8 + React 19 + TypeScript 7** (strict), **React Router 8** (`createBrowserRouter`, lazy routes), **oxlint**, **Vitest 5** (unit), **Playwright 1.65** (e2e against `vite build && vite preview` on port 4174).
 - Chess: **chess.js 1.4** (rules/PGN), **@lichess-org/chessground 10.5** (board UI, GPL), **stockfish 19** npm (WASM; lite single-threaded build copied to `public/engine/` by `scripts/copy-engine.mjs` on `postinstall`).
 - Storage: **localStorage** for small settings, **Dexie 4 / IndexedDB** for training progress. Spaced repetition: **ts-fsrs 6**.
-- Routes (`src/app/routes.tsx`, each page its own lazy chunk): `/` Analysis · `/openings` grid · `/openings/:courseId` course · `/openings/:courseId/train?mode=…&item=…` trainer.
+- Routes (`src/app/routes.tsx`, each page its own lazy chunk): `/` Analysis (`?game=<uuid>` opens a synced game) · `/games` Chess.com games · `/openings` grid · `/openings/:courseId` course · `/openings/:courseId/train?mode=…&item=…` trainer.
 - Layout (`src/app/Layout.tsx`): top bar (brand, nav, ⚙ settings) + `<Outlet/>`, wrapped in `SettingsProvider`.
 
 ```
@@ -19,9 +19,10 @@ src/
              useLearn, LearnPanel, GameSummary, MoveCard, EvalGraph, ImportPgnDialog
   trainer/   drill.ts (pure playable-line rules), useDrill.ts (timers/sounds/flash)
   openings/  data.ts (types, loader, trap↔line linking), progress.ts (Dexie + FSRS + stats), ProgressBar
+  games/     chesscom.ts (API parsing/validation), sync.ts (month sync), store.ts (Dexie, saved analyses), analysisQueue.ts (background)
   lib/       chess.ts (dests, promotion, pv→SAN/moves), line.ts (replay/branching), time.ts (relTime, useNow)
   db/        db.ts (Dexie schema), useSetting.ts (localStorage setting hook)
-  pages/     Analysis, Openings, Course, OpeningTrainer
+  pages/     Analysis, Games, Openings, Course, OpeningTrainer
 scripts/     build-openings.ts, openings/{courses,tree,sources,sf-worker}.ts, copy-engine.mjs
 public/      engine/ (copied), pieces/<set>/{w,b}{K,Q,R,B,N,P}.svg, sounds/*.mp3, openings/*.json
 e2e/         helpers.ts (fixture fails a test on any console error; orientation-aware clicks), board/analysis/openings specs
@@ -73,16 +74,25 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - `pages/OpeningTrainer.tsx`: `OpeningTrainerPage` keys the trainer by query string (fresh state per mode/item) → loads course + live progress → `Session` freezes the queue once (`drill` = due items sorted by due date; `review` = all items with a card; else the requested item) → `Exercise` (keyed per item) builds the exercise **from move 1** (lines: full moves; avoid trap: path + safe; punish trap: path + bad + PV, trimmed to end on the user's move) and saves the result once when finished.
 - `pages/Course.tsx`, `pages/Openings.tsx`: see PROGRESS §3.3 for the UI.
 
-## 7. Settings & storage
-- localStorage keys (`chess-trainer:` prefix, JSON, validated on read with fallback): `pieceSet`, `boardTheme`, `soundOn`, `volume` (0–1), `username` (`/^[A-Za-z0-9_-]{3,25}$/`), `analysisDepth` (`fast`=14 | `standard`=18).
-- IndexedDB `chess-trainer` (Dexie) v1: `progress`. **Bump the version** when adding tables (Phase 4 games).
+## 7. Chess.com games (Phase 4)
+- **API** (`src/games/chesscom.ts`): `GET https://api.chess.com/pub/player/{user}/games/archives` → `{archives: url[]}`; each `…/games/YYYY/MM` → `{games: [...]}` (fields used: `uuid, url, pgn, end_time (s), time_class, time_control, rated, rules, white/black {username, rating, result}, eco`). CORS open; ETag/Last-Modified supported (304 on revalidation, `max-age` 5–60 s, the browser cache handles it).
+- **Validation** (everything is untrusted): username `isUsername` before any URL; archive URLs must match `^https://api.chess.com/pub/player/<same user>/games/YYYY/MM$` (never follow other URLs); per game: `rules === 'chess'` only, uuid `/^[0-9a-f-]{8,64}$/i`, url starts `https://www.chess.com/`, pgn ≤ 200 KB, known time class, numeric ratings; games where the user isn't a player are dropped. Outcome from the user's result code: `win` → win; `agreed|repetition|stalemate|insufficient|50move|timevsinsufficient` → draw; else loss. Opening = ECO slug cut at the first `...` or `-<n>.` move marker, trailing move number removed, `-` → space.
+- **Sync** (`sync.ts`): `syncGames(username, deps, {signal, onProgress, now})` → archive list → for each archive not marked complete: fetch (serial), `parseGames`, `saveGames` (returns #new), `markArchive(url, isMonthComplete)` (month complete when it's before the current **UTC** month). `fetchJson` maps 404/429/network/other to `SyncError` messages. Deps are injected (unit-tested with in-memory fakes); real deps in `store.ts` (`dbSyncDeps`; `saveGames` keeps an existing `analysis` when a game is re-fetched).
+- **StoredGame** (Dexie `games`, key `id` = uuid, indexes `endTime, timeClass, outcome`): `{id, url, endTime(ms), timeClass, timeControl, rated, white/black {name, rating, result}, userSide, outcome, opening, pgn, analysis?: SavedAnalysis}`. **SavedAnalysis**: `{depth, evals: PositionEval[] (pv trimmed to 10 plies), book: BookInfo|null, at, accuracy {w,b}|null, counts {w,b: Record<MoveKind, number>}}` built by `buildSavedAnalysis(pgn, evals, book, depth)` (runs `reviewGame`). Dexie `archives`: `{url, complete, fetchedAt}`.
+- **Background queue** (`analysisQueue.ts`): module singleton + `useSyncExternalStore`. `enqueue(ids)` (dedupes; restarts counters when idle), `pause()` (aborts the current game, which stays first), `resume()`, `clear()`. Loop: load game → skip if analysed → `analyzePositions` at `ANALYSIS_DEPTHS.fast` on its own `Engine` → `findBook` (standard start only; failure = no book) → `saveAnalysis`. Engine terminated when the queue empties. Errors per game are counted (`failed`) and skipped. Not persisted across tab close.
+- **Analysis page** (`?game=`): id validated (`/^[0-9a-f-]{8,64}$/i`, invalid → error derived during render); `getGame` → `onImport(parsePgn(pgn), {id, pgn, saved})`; a saved analysis whose eval count matches the positions is restored via `useGameAnalysis.restore()` (status `done`, `restored: true`), else analysed at the Settings depth; when a fresh analysis of a stored game finishes (status `done` only after engine **and** book lookup), it is saved once (`savedFor` ref). Pasting a PGN clears `?game`.
+- **Games page** (`pages/Games.tsx`): `useGames()` (liveQuery, newest first), filters/search/paging in memory (50/page), queue bar, sync button with progress; `lastSync` in localStorage.
 
-## 8. Testing map
-- Unit (Vitest, 105): uci parsing/score math, Engine wrapper with a fake Worker (handshake, cancel, stale output, FEN injection), chess/line helpers, themes (all 108 piece files exist), settings fallback, judge + accuracy (lila vectors), PGN parsing, analyzeGame (fake engine), review kinds, drill rules, FSRS/progress/stats/trap linking, time formatting, **generated opening data**, tree builder (fake explorer/engine).
-- E2E (Playwright, 22): board (engine, moves, nav/keys/branching, promotion, settings persistence), analysis (import → labels/icons/badge/opening name, learn flow, show/skip, best-line card, Move details jumps, no panel scroll, bad PGN, XSS), openings (grid/filter/search, course page explainer/steps/traps/Drill state, learn→practice→learned→Review all, mistakes/arrow/"not learned yet", hint, punish & avoid traps from move 1, drill empty state, bad course id).
-- E2E needs network (Lichess masters explorer for book labels). Fixture fails any test that logs a console **error** (expected user errors use `console.warn`).
+## 8. Settings & storage
+- localStorage keys (`chess-trainer:` prefix, JSON, validated on read with fallback): `pieceSet`, `boardTheme`, `soundOn`, `volume` (0–1), `username` (`/^[A-Za-z0-9_-]{3,25}$/`), `analysisDepth` (`fast`=14 | `standard`=18), `lastSync` (ms).
+- IndexedDB `chess-trainer` (Dexie): v1 `progress`; **v2** adds `games` (`id, endTime, timeClass, outcome`) and `archives` (`url`). Bump the version again when adding tables (keep earlier `version()` declarations).
 
-## 9. Gotchas (root causes, so they're not rediscovered)
+## 9. Testing map
+- Unit (Vitest, 120): uci parsing/score math, Engine wrapper with a fake Worker (handshake, cancel, stale output, FEN injection), chess/line helpers, themes (all 108 piece files exist), settings fallback, judge + accuracy (lila vectors), PGN parsing, analyzeGame (fake engine), review kinds, drill rules, FSRS/progress/stats/trap linking, time formatting, **generated opening data**, tree builder (fake explorer/engine), chess.com parsing/validation (incl. real opening slugs), month sync with fake deps (skip finished months, cancel, bad username), saved-analysis builder, `timeAgo`.
+- E2E (Playwright, 26): board (engine, moves, nav/keys/branching, promotion, settings persistence), analysis (import → labels/icons/badge/opening name, learn flow, show/skip, best-line card, Move details jumps, no panel scroll, bad PGN, XSS), openings (grid/filter/search, course page explainer/steps/traps/Drill state, learn→practice→learned→Review all, mistakes/arrow/"not learned yet", hint, punish & avoid traps from move 1, drill empty state, bad course id), games (**fake chess.com API via `page.route`**: sync/filters/search/re-sync fetches only the current month, background analysis → saved review restored without re-running (also after reload), pause/resume, 404/429/bad-link errors).
+- E2E needs network for the Lichess masters explorer (book labels); chess.com is faked. The fixture fails any test that logs a console **error**; tests that provoke errors on purpose declare them with `test.use({ expectedConsoleErrors: [regex] })` (e.g. the browser's own "Failed to load resource: 404").
+
+## 10. Gotchas (root causes, so they're not rediscovered)
 - chessground: a full `api.set()` deselects the picked piece → arrows via `setAutoShapes`; create the board in a layout effect declared before the config effect.
 - `scrollIntoView` scrolls every scrollable ancestor → scroll lists manually.
 - Vite dev server keeps stale module paths after renames/deletes → restart it.
@@ -90,3 +100,5 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - stockfish npm in Node: nulls global `fetch`; second instance in one thread returns a Promise and can't find its .wasm → worker threads.
 - Lichess explorer castling notation (`e1h1`) ≠ chess.js (`e1g1`) → match SAN.
 - Lichess club explorer requires a token (any, no scopes); masters/tablebase don't.
+- Browsers log failed HTTP responses (404/429) as console errors themselves — not app errors (see `expectedConsoleErrors`).
+- chess.com ECO slugs embed moves in two styles (`-3.c4`, `...e5` glued to words) — see `openingFromEcoUrl`.

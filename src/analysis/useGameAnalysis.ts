@@ -9,8 +9,10 @@ interface State {
   key: string
   evals: (PositionEval | undefined)[]
   status: AnalysisStatus
-  /** Masters-book info; null until known (or when the lookup failed â€” book labels are optional). */
+  /** Masters-book info; null until known (or when the lookup failed — book labels are optional). */
   book: BookInfo | null
+  /** Loaded from storage rather than computed now. */
+  restored?: boolean
 }
 
 const EMPTY: State = { key: '', evals: [], status: 'idle', book: null }
@@ -34,14 +36,16 @@ export function useGameAnalysis(gameKey: string) {
     setState({ key, evals: Array(fens.length).fill(undefined), status: 'running', book: null })
 
     const update = (fn: (s: State) => State) => setState((s) => (s.key === key ? fn(s) : s))
-    // Network lookup runs alongside the CPU-bound engine work.
-    if (sans.length)
-      findBook(fens, sans, c.signal)
-        .then((book) => update((s) => ({ ...s, book })))
-        .catch((err) => {
-          if (!c.signal.aborted) console.warn('[analysis] opening book unavailable', err)
-        })
-    analyzePositions(
+    // Network lookup runs alongside the CPU-bound engine work; "done" waits for both (so a saved
+    // analysis includes its book moves). A failed lookup just means no book labels.
+    const bookDone = sans.length
+      ? findBook(fens, sans, c.signal)
+          .then((book) => update((s) => ({ ...s, book })))
+          .catch((err) => {
+            if (!c.signal.aborted) console.warn('[analysis] opening book unavailable', err)
+          })
+      : Promise.resolve()
+    const engineDone = analyzePositions(
       engine.current,
       fens,
       depth,
@@ -53,11 +57,18 @@ export function useGameAnalysis(gameKey: string) {
         }),
       c.signal,
     )
+    Promise.all([engineDone, bookDone])
       .then(() => update((s) => ({ ...s, status: c.signal.aborted ? 'cancelled' : 'done' })))
       .catch((err) => {
         console.error('[analysis] failed', { key, err })
         update((s) => ({ ...s, status: 'error' }))
       })
+  }, [])
+
+  /** Shows a previously saved analysis without running the engine. */
+  const restore = useCallback((key: string, evals: PositionEval[], book: BookInfo | null) => {
+    ctrl.current?.abort()
+    setState({ key, evals, status: 'done', book, restored: true })
   }, [])
 
   useEffect(
@@ -75,7 +86,10 @@ export function useGameAnalysis(gameKey: string) {
     book: current.book,
     status: current.status,
     progress: current.evals.length ? evaluated / current.evals.length : 0,
+    /** True when the shown results came from storage (nothing new to save). */
+    restored: !!current.restored,
     start,
+    restore,
     cancel,
   }
 }

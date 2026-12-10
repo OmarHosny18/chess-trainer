@@ -14,6 +14,17 @@ export function relTime(when: Date, now: Date): string {
   return `in ${days} day${days === 1 ? '' : 's'}`
 }
 
+/** "just now", "5 min ago", "3 h ago", "2 days ago" (rounded down). */
+export function timeAgo(when: Date, now: Date): string {
+  const mins = Math.floor((now.getTime() - when.getTime()) / MIN)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins} min ago`
+  const h = Math.floor(mins / 60)
+  if (h < 24) return `${h} h ago`
+  const d = Math.floor(h / 24)
+  return `${d} day${d === 1 ? '' : 's'} ago`
+}
+
 /** The current time, refreshed every `everyMs` (for live "in 8 min" labels). */
 export function useNow(everyMs = 30_000) {
   const [now, setNow] = useState(() => new Date())

@@ -23,8 +23,9 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `src/analysis/` game review: Lichess-exact judgements & accuracy (`judge.ts`), move kinds/icons (`review.ts`, `moveIcons.ts`), PGN import, full-game analysis worker queue, masters book lookup, Learn-from-mistakes (`useLearn.ts`)
 - `src/trainer/` playable-line engine shared by Learn-from-mistakes and openings (`drill.ts` pure + `useDrill.ts`)
 - `src/openings/` course data types/loader, progress + FSRS (`progress.ts`), progress bar
-- `src/pages/` Analysis, Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
-- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie (training progress)
+- `src/games/` chess.com API parsing/validation, month sync, Dexie store + saved analyses, background analysis queue
+- `src/pages/` Analysis (`?game=<uuid>`), Games, Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
+- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie v2 (progress, games, archives)
 - `scripts/build-openings.ts` + `scripts/openings/` — repertoire builder from Lichess explorer + Stockfish (worker pool)
 - `public/openings/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
 
@@ -39,3 +40,4 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - Lichess explorer writes castling as king-takes-rook (`e1h1`) → match moves by SAN.
 - chessground `customSvg`: origin = square top-left, 100 units = 1 square.
 - Lichess club explorer needs a token (no scopes); masters explorer doesn't.
+- E2E fixture fails on console errors; tests that provoke errors on purpose use `test.use({ expectedConsoleErrors })`. Chess.com is faked in e2e via `page.route`.

@@ -2,7 +2,7 @@
 
 > **Read this first every session**, then `docs/ARCHITECTURE.md` for how things work.
 > Update both at the end of every session/phase, before `/compact` or `/clear`, or when the user says "update memory" (protocol in `CLAUDE.md`).
-> Last updated: **2026-12-10** (end of session 1)
+> Last updated: **2026-12-10** (end of session 2 — Phase 4 done)
 
 ---
 
@@ -21,11 +21,12 @@
 | Phase 1 — board, themes, pieces, sounds, Stockfish, settings | ✅ done |
 | Phase 2 — game analysis / review / learn from mistakes | ✅ done |
 | Phase 3 — opening trainer | ✅ done — all 4 courses built (91 lines, 47 traps) |
-| Phase 4 — chess.com import | ⏭ **next** (not started) |
-| Phases 5–8 | not started |
-| Git | **not a git repo**; nothing committed (user never asked; ask before `git init`) |
-| Tests (last run 2026-12-10, after the full data build) | **105 unit (Vitest) + 22 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 116 KB gz) |
-| Dev server | `npm run dev` → http://localhost:5173 (Analysis = `/`, Openings = `/openings`) |
+| Phase 4 — chess.com import | ✅ done (branch `feat/chesscom-import`, **uncommitted** — ask the user before committing) |
+| Phase 5 — puzzles | ⏭ **next** (not started) |
+| Phases 6–8 | not started |
+| Git | repo created 2026-12-10 (user approved). `main` = baseline commit `864d0a4` (Phases 1–3). Phase 4 work sits **uncommitted on `feat/chesscom-import`**. Conventional Commits; never commit/push without the user asking. |
+| Tests (last run 2026-12-10, end of Phase 4) | **120 unit (Vitest) + 26 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 116 KB gz, Games page 3.4 KB) |
+| Dev server | `npm run dev` → http://localhost:5173 (Analysis = `/`, Games = `/games`, Openings = `/openings`) |
 
 ## 3. Feature status — what works, what doesn't
 Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built · 🔍 not verified
@@ -50,7 +51,7 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - ✅ **Learn from your mistakes**: progress dots, "Mistake k of n: you played a5 (blunder)", 💡 Hint (highlights piece), 👁 Show move, ⏭ Skip, Try again; accepts engine best or any move within Lichess's tolerance (engine-checked at d14); after solving ▶ Play the best line (red flash + 2-strike arrow) or 👁 Watch it.
 - 🟡 Labels can differ slightly between runs (engine non-determinism with MultiPV).
 - ❌ "Brilliant" not implemented (needs sacrifice detection). "Great" deliberately excludes captures (too noisy).
-- ❌ Analyses are **not saved** (lost on reload) — Phase 4 adds storage.
+- ✅ Analyses of **synced chess.com games are saved** (IndexedDB) and restored instantly from `/?game=<uuid>`. 🟡 Games imported by pasting a PGN are still not saved (only chess.com games are stored).
 
 ### 3.3 Opening trainer (Phase 3) — `/openings`, `/openings/:id`, `/openings/:id/train`
 - ✅ Course grid: mini board preview, White/Black badge, chapters/lines/traps counts, **two-colour progress bar** (green learned, blue in progress), side filter, search.
@@ -64,8 +65,18 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - 🟡 Some QGA lines are named "…Chigorin Defense" (the position matches that Lichess entry by transposition) — data-driven, left as is.
 - ✅ Black courses built and validated (data tests pass); e2e flows are exercised on the Queen's Gambit course only (same code path for every course).
 
-### 3.4 Not built yet
-- ❌ Phase 4 chess.com import · ❌ Phase 5 puzzles · ❌ Phase 6 personal training + daily plan + Blunder check · ❌ Phase 7 endgame drills + stats page · ❌ Phase 8 PWA.
+### 3.4 Chess.com games (Phase 4) — `/games`
+- ✅ **Sync from Chess.com** (username from ⚙ Settings): archive list → months fetched one at a time; finished months fetched once (marked complete), current month re-fetched each sync; progress on the button ("Fetching 2026-12 (2/2)…"); result message ("165 new games imported." / "Already up to date."); "last synced 5 min ago".
+- ✅ Real account verified: **165 games** (Nov + Dec 2026) imported in a few seconds.
+- ✅ Game list: date, opponent + rating (dot = opponent's colour), W/L/D chip, time control, opening (from chess.com's ECO link, move suffix stripped), your accuracy, your ??/?/?! counts, **Review** button. Filters: time class (only classes present; **Rapid default**), result, search opponent/opening; 50 per page.
+- ✅ **Background analysis**: "Analyse all (N)" → one game at a time at **Fast depth 14** on its own engine (~8 s/game measured), keeps running across pages, ❚❚ Pause / ▶ Resume / Stop, results saved per game (incl. masters book). Bar shows "Analysing game k of N".
+- ✅ **Review** opens `/?game=<uuid>` → saved review restored in ~135 ms (no re-analysis); a game without saved analysis is analysed at the Settings depth and saved when done. "You" side detected from the username.
+- ✅ Friendly errors: unknown player (404), rate-limit (429), network, invalid/unknown game links.
+- 🟡 Background queue is in-memory: closing the tab stops it (already-saved games stay saved; "Analyse all" continues with the rest).
+- 🟡 Not in the dev browser yet: the user's own browser has no games until they click Sync (my test browser has 165 games, ~3 analysed, queue paused).
+
+### 3.5 Not built yet
+- ❌ Phase 5 puzzles · ❌ Phase 6 personal training + daily plan + Blunder check · ❌ Phase 7 endgame drills + stats page · ❌ Phase 8 PWA.
 
 ## 4. Opening data (built files in `public/openings/`)
 | Course | Side | Chapters (root moves) | Lines | Traps | Status |
@@ -78,24 +89,22 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - Not covered (could become chapters): Marshall Defense 2.c4 Nf6 (15% of club games) in the QG course; 1.d4 d5 without 2.c4 (e.g. London against the user) in the Black QGD course.
 
 ## 5. Next up (in order)
-1. ~~Verify the Black courses~~ ✅ done 2026-12-10 (4 courses, all tests pass). Optional: user may want to try the Caro-Kann/QGD courses in the UI and give feedback.
-2. Ask the user: `git init` + first commit on a feature branch (Conventional Commits)? Never commit unprompted. (`.env` must stay ignored — it holds the Lichess token.)
-3. **Phase 4 — Chess.com import.** Present a brief plan + TL;DR and **wait for approval** before coding. Already verified facts:
-   - `GET https://api.chess.com/pub/player/{username}/games/archives` → list of monthly archive URLs; `GET …/games/YYYY/MM` → `{ games: [{ pgn, white:{username,rating,result}, black:{…}, time_class, rules, end_time, url, … }] }`. CORS `Access-Control-Allow-Origin: *` (works from the browser). User has archives 2026/11 and 2026/12 (~70 games in Dec).
-   - Chess.com asks for **serial requests** (one at a time). Validate username with `isUsername` (`src/app/settings.ts`) before building URLs.
-   - Ideas already agreed in the original plan: fetch only months not yet saved; store games in Dexie (new table, bump DB version); game list (date, opponent, result, time control, accuracy if analysed); "Analyse" opens the game in `/` (reuse `parsePgn`, `useGameAnalysis`, `reviewGame`); batch background analysis one game at a time; save analysis results so they survive reload.
+1. Ask the user whether to **commit Phase 4** on `feat/chesscom-import` (e.g. `feat: chess.com game import with saved and background analysis`) and whether to merge it into `main`. Never commit/merge unprompted.
+2. Suggest the user clicks **Sync** + **Analyse all** in their own browser (165 games ≈ 28 min at Fast depth) — Phase 6 (training from own mistakes) needs analysed games.
+3. **Phase 5 — Puzzles**: present a brief plan + TL;DR and wait for approval. Facts already verified: Lichess puzzle DB `https://database.lichess.org/lichess_db_puzzle.csv.zst` (CC0, 311 MB compressed); columns include PuzzleId, FEN, Moves (UCI; first move is the opponent's), Rating, Themes, OpeningTags (verify exact header when building). Plan agreed earlier: see the next item.
 4. Phase 5 — Puzzles (agreed): ~30k Lichess puzzles (CC0 DB, 311 MB .zst) filtered to rating **500–2000**, evenly spread, split into small rating-band chunks (~50–100 KB) loaded on demand (est. ~1.2 MB total gz); themes + rating filters; puzzle rating; missed puzzles → FSRS; **Woodpecker** mode (same set repeatedly, faster). Needs a Node extraction script (check Node zstd support or another decompressor).
 5. Phase 6 — personal training: user's own blunders → puzzles; recurring opening deviations → openings; daily plan (due opening cards → personal puzzles → themed puzzles); **Blunder check** (before a move counts, user states the opponent's threat).
 6. Phase 7 — endgame drills (K+Q, K+R, basic K+P; positions/answers verified via `https://tablebase.lichess.ovh/standard?fen=…`, verified to work) + stats page (common mistake themes, weakest openings).
 7. Phase 8 — PWA (`vite-plugin-pwa` 2.0.0, compatible with Vite 8 — verified), offline engine/data caching, polish.
 
 ## 6. Known issues, risks, open questions
-1. Caro-Kann has only 4 lines per chapter (24-line budget ÷ 5 chapters); raise `LINES_PER_COURSE` in `scripts/openings/courses.ts` and rerun the build if the user wants more.
-2. Opening build is slow on first run (~4 min/chapter; Lichess explorer rate-limits → script waits 60 s on HTTP 429).
-3. Lichess token was pasted in chat once (no scopes, low risk). User can revoke at lichess.org → Preferences → API access tokens.
-4. GPL: chessground + Stockfish are GPL — fine locally; if ever hosted publicly, source must be published.
-5. `vite` dev server caches deleted/renamed module paths → restart the dev server after such changes (cost us time twice).
-6. Open question for later: should lines also count as learned after N clean drills instead of 1 clean practice? (User accepted the current rule.)
+1. Opening names in the game list come from chess.com's ECO slug (e.g. "Caro Kann Defense Advance Botvinnik Carls Defense") — no hyphens/apostrophes ("Van t Kruijs"); the review page shows the Lichess masters name instead.
+2. Caro-Kann has only 4 lines per chapter (24-line budget ÷ 5 chapters); raise `LINES_PER_COURSE` in `scripts/openings/courses.ts` and rerun the build if the user wants more.
+3. Opening build is slow on first run (~4 min/chapter; Lichess explorer rate-limits → script waits 60 s on HTTP 429).
+4. Lichess token was pasted in chat once (no scopes, low risk). User can revoke at lichess.org → Preferences → API access tokens.
+5. GPL: chessground + Stockfish are GPL — fine locally; if ever hosted publicly, source must be published.
+6. `vite` dev server caches deleted/renamed module paths → restart the dev server after such changes (cost us time twice).
+7. Open question for later: should lines also count as learned after N clean drills instead of 1 clean practice? (User accepted the current rule.)
 
 ## 7. How the user likes to work (project-specific; global rules in `~/.claude/CLAUDE.md`)
 - Plan first → wait for approval → build. Brief plans/reports, **every section ends with "TL;DR"**. Report what changed per file.
@@ -111,6 +120,12 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - Build caches: `scripts/.cache/` (explorer responses, `evals-d18.json`, openings TSV) — git-ignored, safe to delete (rebuild is slow then).
 
 ## 9. Session log (newest first)
+- **2026-12-10 — session 2**: resumed from the memory docs; re-verified the chess.com API (ETag 304 revalidation works; `uuid` per game; `accuracies` present on some games). User approved Phase 4 with: background analysis at **Fast**, all time classes with **Rapid** default filter, **git yes**.
+  - `git init`, baseline commit on `main` (864d0a4), branch `feat/chesscom-import`.
+  - New: `src/games/chesscom.ts` (API parsing/validation, opening names, time controls), `sync.ts` (serial month sync with injectable deps, friendly errors), `store.ts` (Dexie deps, saved analysis builder, `useGames`), `analysisQueue.ts` (background queue, pause/resume), `src/pages/Games.tsx`, `e2e/games.spec.ts` (fake chess.com API via `page.route`), unit tests for all of them.
+  - Changed: `src/db/db.ts` (Dexie v2: `games`, `archives`), `src/analysis/useGameAnalysis.ts` (`restore()`, `restored` flag, done waits for book lookup), `src/pages/Analysis.tsx` (`?game=` open/restore/save, error display, link to Games), `src/app/routes.tsx` + `Layout.tsx` (Games route/nav), `src/lib/time.ts` (`timeAgo`), `e2e/helpers.ts` (`expectedConsoleErrors` option), `src/index.css`.
+  - Fixed: a mojibake comment in `useGameAnalysis.ts`; opening-slug cleanup using real slugs.
+  - **Stopped at**: Phase 4 complete and tested, uncommitted on `feat/chesscom-import`; asked the user about committing.
 - **2026-12-10 — session 1** (very long): built Phases 1–3.
   - P1: scaffold, board/themes/pieces, Stockfish wrapper, settings, sounds, move list/nav, gear dialog.
   - P2: PGN import, Lichess-exact judgements/accuracy, move kinds + icons, book/opening names, eval graph, review panel redesigns (no scroll, Move details pop-over with jumps), best-line card/playback, Learn-from-mistakes redesign (Hint/Show/Skip/playable line).

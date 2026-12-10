@@ -11,6 +11,7 @@ export function Layout() {
           <NavLink to="/" end>
             Analysis
           </NavLink>
+          <NavLink to="/games">Games</NavLink>
           <NavLink to="/openings">Openings</NavLink>
         </nav>
         <div className="topbar-end">

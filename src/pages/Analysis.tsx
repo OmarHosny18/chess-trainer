@@ -1,7 +1,8 @@
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Color, Dests, Key } from '@lichess-org/chessground/types'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
-import { useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { EvalGraph } from '../analysis/EvalGraph'
 import { GameSummary } from '../analysis/GameSummary'
 import { ImportPgnButton } from '../analysis/ImportPgnDialog'
@@ -9,7 +10,7 @@ import { LearnPanel } from '../analysis/LearnPanel'
 import type { Side } from '../analysis/judge'
 import { MoveCard } from '../analysis/MoveCard'
 import { boardBadgeSvg } from '../analysis/moveIcons'
-import type { ParsedGame } from '../analysis/pgn'
+import { parsePgn, type ParsedGame } from '../analysis/pgn'
 import { reviewGame, sideOfPly, type MoveKind } from '../analysis/review'
 import { useGameAnalysis } from '../analysis/useGameAnalysis'
 import { useLearn } from '../analysis/useLearn'
@@ -26,12 +27,17 @@ import { useEngineLines } from '../engine/useEngine'
 import { isPromotion, parseUci, pvToMoves, pvToSan, toDests, turnColor } from '../lib/chess'
 import { replay, type MoveInput, type Ply } from '../lib/line'
 import { useDrill } from '../trainer/useDrill'
+import type { SavedAnalysis } from '../games/chesscom'
+import { buildSavedAnalysis, getGame, saveAnalysis } from '../games/store'
 
 const LIVE_DEPTH = 18
 const NO_MOVES: Dests = new Map()
 
 interface Game extends ParsedGame {
   key: string
+  /** Set when the game comes from the synced chess.com games (its analysis gets saved there). */
+  storedId?: string
+  pgn?: string
   plies: Ply[]
   /** fens[i] = position after i moves (fens[0] = start). */
   fens: string[]
@@ -91,14 +97,25 @@ export function Analysis() {
   const { lines, error: engineError } = useEngineLines(liveFen, LIVE_DEPTH, 3)
 
   // ----- game lifecycle -----
+  const analysedDepth = useRef(ANALYSIS_DEPTHS[settings.analysisDepth])
   function startAnalysis(g: Game) {
     const sans = g.startFen === DEFAULT_POSITION ? g.plies.map((p) => p.san) : [] // book only from the initial position
-    analysis.start(g.key, g.fens, ANALYSIS_DEPTHS[settings.analysisDepth], sans)
+    analysedDepth.current = ANALYSIS_DEPTHS[settings.analysisDepth]
+    analysis.start(g.key, g.fens, analysedDepth.current, sans)
   }
 
-  function onImport(parsed: ParsedGame) {
+  /** Opens a game; a saved analysis is shown instantly instead of re-running the engine. */
+  function onImport(parsed: ParsedGame, from?: { id: string; pgn: string; saved?: SavedAnalysis }) {
     const plies = replay(parsed.moves, parsed.startFen)
-    const g: Game = { ...parsed, key: crypto.randomUUID(), plies, fens: [parsed.startFen, ...plies.map((p) => p.fen)] }
+    const g: Game = {
+      ...parsed,
+      key: crypto.randomUUID(),
+      plies,
+      fens: [parsed.startFen, ...plies.map((p) => p.fen)],
+      storedId: from?.id,
+      pgn: from?.pgn,
+    }
+    if (!from) setParams({}, { replace: true })
     learn.stop()
     drill.stop()
     setSideOverride(null)
@@ -107,10 +124,50 @@ export function Analysis() {
     line.load(parsed.moves, parsed.startFen)
     const black = parsed.headers.Black?.toLowerCase() === me && parsed.headers.White?.toLowerCase() !== me
     setOrientation(black ? 'black' : 'white')
-    startAnalysis(g)
+    if (from?.saved && from.saved.evals.length === g.fens.length) analysis.restore(g.key, from.saved.evals, from.saved.book)
+    else startAnalysis(g)
   }
 
+  // ----- synced games: /?game=<chess.com uuid> -----
+  const [params, setParams] = useSearchParams()
+  const gameParam = params.get('game')
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const openStored = useEffectEvent(onImport)
+  const badLink = !!gameParam && !/^[0-9a-f-]{8,64}$/i.test(gameParam)
+  const openError = badLink ? 'That game link is not valid.' : loadError
+  useEffect(() => {
+    if (!gameParam || badLink) return
+    let alive = true
+    getGame(gameParam)
+      .then((stored) => {
+        if (!alive) return
+        if (!stored) return setLoadError('Game not found. Sync your games on the Games page.')
+        setLoadError(null)
+        openStored(parsePgn(stored.pgn), { id: stored.id, pgn: stored.pgn, saved: stored.analysis })
+      })
+      .catch((err) => {
+        console.error('[analysis] could not open stored game', { gameParam, err })
+        if (alive) setLoadError("Couldn't open that game.")
+      })
+    return () => {
+      alive = false
+    }
+  }, [gameParam, badLink])
+
+  // Save a fresh analysis of a synced game once it finishes (an external write).
+  const savedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!game?.storedId || !game.pgn || analysis.status !== 'done' || analysis.restored || savedFor.current === game.key) return
+    savedFor.current = game.key
+    const evals = analysis.evals
+    if (evals.some((e) => !e)) return
+    saveAnalysis(game.storedId, buildSavedAnalysis(game.pgn, evals as NonNullable<(typeof evals)[number]>[], analysis.book, analysedDepth.current)).catch((err) =>
+      console.error('[analysis] could not save analysis', err),
+    )
+  }, [game, analysis.status, analysis.restored, analysis.evals, analysis.book])
+
   function closeGame() {
+    setParams({}, { replace: true })
     analysis.cancel()
     learn.stop()
     drill.stop()
@@ -331,7 +388,14 @@ export function Analysis() {
             <div className="empty-game">
               <div>
                 <h2>Analysis board</h2>
-                <p className="muted small">Play freely, or import a game to get a full review.</p>
+                <p className="muted small">
+                  Play freely, import a PGN, or open one of <Link to="/games">your Chess.com games</Link>.
+                </p>
+                {openError && !game && (
+                  <p className="error small" role="alert">
+                    {openError}
+                  </p>
+                )}
               </div>
               <ImportPgnButton onImport={onImport} />
             </div>
