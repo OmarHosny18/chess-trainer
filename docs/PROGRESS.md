@@ -22,10 +22,10 @@
 | Phase 2 — game analysis / review / learn from mistakes | ✅ done |
 | Phase 3 — opening trainer | ✅ done — all 4 courses built (91 lines, 47 traps) |
 | Phase 4 — chess.com import | ✅ done, committed `00b9def`, merged into `main` |
-| Phase 5 — puzzles | ✅ done on branch `feat/puzzles` (**uncommitted** at time of writing — ask before committing) |
+| Phase 5 — puzzles | ✅ done, committed `9d32d83`, merged into `main`, pushed |
 | Phase 6 — personal training + Blunder check | ⏭ **next** |
 | Phases 7–8 | not started |
-| Git / GitHub | Local repo + **private** GitHub repo https://github.com/OmarHosny18/chess-trainer (created 2026-12-10 at the user's request; `origin`, HTTPS, `gh` logged in as OmarHosny18). `main` = `00b9def` (Phases 1–4), pushed. `feat/chesscom-import` pushed. Phase 5 work on `feat/puzzles` (not yet committed/pushed). Conventional Commits; never commit/push/merge without the user asking. `.env` is git-ignored (never pushed). |
+| Git / GitHub | Local repo + **private** GitHub repo https://github.com/OmarHosny18/chess-trainer (created 2026-12-10 at the user's request; `origin`, HTTPS, `gh` logged in as OmarHosny18). `main` = `9d32d83` (Phases 1–5), pushed. Branches `feat/chesscom-import`, `feat/puzzles` pushed (merged). Start Phase 6 on a new branch `feat/personal-training` from `main`. Conventional Commits; never commit/push/merge without the user asking. `.env` is git-ignored (never pushed). |
 | Tests (last run 2026-12-10, end of Phase 5) | **142 unit (Vitest) + 31 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 116 KB gz, Puzzles page 4.8 KB gz) |
 | Dev server | `npm run dev` → http://localhost:5173 (Analysis `/`, Games `/games`, Openings `/openings`, Puzzles `/puzzles`) |
 
@@ -99,7 +99,7 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - Not covered (could become chapters): Marshall Defense 2.c4 Nf6 (15% of club games) in the QG course; 1.d4 d5 without 2.c4 (e.g. London against the user) in the Black QGD course.
 
 ## 5. Next up (in order)
-1. Ask the user whether to **commit Phase 5** on `feat/puzzles` (suggested: `feat: puzzles with rating, themes, review and woodpecker`), push it, and merge into `main` (fast-forward, as done for Phase 4). Never commit/merge/push unprompted.
+1. ~~Commit/push/merge Phase 5~~ ✅ done (`9d32d83`).
 2. Remind the user to **Sync + Analyse all** in their own browser — Phase 6 needs analysed games.
 3. **Phase 6 — personal training** (plan → approval first): user's own blunders/mistakes from saved analyses (`games` table, `analysis.evals` + review kinds) → puzzles (position before the mistake, solution = engine best line, reuse the puzzle player with `acceptMate` and the review store); recurring opening deviations vs the repertoire courses → link to the line to practise; daily plan (due opening cards → personal puzzles → themed/rated puzzles); **Blunder check** mode (before a move counts, the user states/marks the opponent's threat — needs design with the user).
 4. (done) Phase 5 — Puzzles (agreed): ~30k Lichess puzzles (CC0 DB, 311 MB .zst) filtered to rating **500–2000**, evenly spread, split into small rating-band chunks (~50–100 KB) loaded on demand (est. ~1.2 MB total gz); themes + rating filters; puzzle rating; missed puzzles → FSRS; **Woodpecker** mode (same set repeatedly, faster). Needs a Node extraction script (check Node zstd support or another decompressor).
@@ -136,7 +136,8 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
   - Changed: `src/db/db.ts` (Dexie v3: `puzzles`, `puzzleLog`), `src/trainer/drill.ts` + `useDrill.ts` (`acceptMate`; sound of the move actually played), `src/openings/progress.ts` (re-exports srs), routes/nav (Puzzles), `src/index.css`.
   - Verified: full DB = 36 zstd frames / 1.18 GB / 6,217,718 puzzles, 2,008,728 pass the filter; build takes ~22 s from cache.
   - Reset my test puzzle data in the shared dev browser (rating back to 1000).
-  - **Stopped at**: Phase 5 complete and tested, uncommitted on `feat/puzzles`; asked the user about commit/push/merge.
+  - Committed Phase 5 (`9d32d83`), pushed `feat/puzzles`, fast-forwarded and pushed `main` (user approved all three).
+  - **Stopped at**: Phases 1–5 done, committed and on GitHub; next is the Phase 6 plan.
 - **2026-12-10 — session 2**: resumed from the memory docs; re-verified the chess.com API (ETag 304 revalidation works; `uuid` per game; `accuracies` present on some games). User approved Phase 4 with: background analysis at **Fast**, all time classes with **Rapid** default filter, **git yes**.
   - `git init`, baseline commit on `main` (864d0a4), branch `feat/chesscom-import`.
   - New: `src/games/chesscom.ts` (API parsing/validation, opening names, time controls), `sync.ts` (serial month sync with injectable deps, friendly errors), `store.ts` (Dexie deps, saved analysis builder, `useGames`), `analysisQueue.ts` (background queue, pause/resume), `src/pages/Games.tsx`, `e2e/games.spec.ts` (fake chess.com API via `page.route`), unit tests for all of them.
