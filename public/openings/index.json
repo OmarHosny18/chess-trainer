@@ -1,0 +1,38 @@
+[
+  {
+    "id": "queens-gambit",
+    "name": "Queen's Gambit",
+    "side": "w",
+    "chapters": 4,
+    "lines": 23,
+    "traps": 17,
+    "previewFen": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2"
+  },
+  {
+    "id": "london",
+    "name": "London System",
+    "side": "w",
+    "chapters": 3,
+    "lines": 24,
+    "traps": 11,
+    "previewFen": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2"
+  },
+  {
+    "id": "caro-kann",
+    "name": "Caro-Kann Defense",
+    "side": "b",
+    "chapters": 5,
+    "lines": 20,
+    "traps": 12,
+    "previewFen": "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+  },
+  {
+    "id": "qgd",
+    "name": "Queen's Gambit Declined",
+    "side": "b",
+    "chapters": 4,
+    "lines": 24,
+    "traps": 7,
+    "previewFen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2"
+  }
+]

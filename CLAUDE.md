@@ -1,0 +1,41 @@
+# Chess Trainer — project memory
+
+Browser chess trainer to take the user from ~950 → 1200 (chess.com rapid). Desktop-only, local-only (no server), installable PWA planned.
+Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), chess.js, Stockfish 19 WASM (Web Worker), Dexie (IndexedDB), ts-fsrs (spaced repetition), Vitest + Playwright.
+
+## Session protocol (the memory system)
+- **Start of every session:** read `docs/PROGRESS.md` (what we're building, where we are, what works / doesn't, what's next, open questions, user's preferences) and then `docs/ARCHITECTURE.md` (how every part works, data formats, thresholds, gotchas) before doing anything. Run `git status` if it's a repo. Re-verify anything marked 🔍.
+- **End of every session / phase, before `/compact` or `/clear`, or when the user says "update memory":** update both docs so the next session can continue without this conversation:
+  - `PROGRESS.md`: snapshot table, feature status (✅/🟡/❌/🔍 with reasons), data status, "Next up" (concrete steps + already-verified facts), known issues/open questions, user feedback/preferences learned, environment changes, one dated session-log entry (what was done, files touched, exactly where it stopped).
+  - `ARCHITECTURE.md`: any changed design, algorithm, threshold, data format, storage schema, test coverage or new gotcha.
+  - Be complete, not brief: a fresh model with no chat history must be able to pick up mid-task. Facts only (verify paths/commands); no secrets.
+- Update this `CLAUDE.md` only when commands, the code map, conventions or gotchas change. Keep it short — it is loaded into every session.
+- User preferences live in the user's global `~/.claude/CLAUDE.md` (plan first and wait for approval, brief reports ending with **TL;DR**, run tests every time, never commit unless asked).
+
+## Commands
+- `npm run dev` — dev server (http://localhost:5173). After renaming/deleting modules, restart it (Vite caches old paths).
+- `npm run typecheck` · `npm run lint` (oxlint) · `npm test` (Vitest: `src/**/*.test.ts`, `scripts/**/*.test.ts`) · `npm run test:e2e` (Playwright on the production build, port 4174).
+- `npm run build:openings [-- --only=queens-gambit,london]` — rebuild opening data (needs `LICHESS_TOKEN` in `.env`; cached in `scripts/.cache`, reruns ~seconds).
+
+## Code map
+- `src/board/` board (chessground wrapper, themes, sounds, move list, nav bar, `useLine` = navigable move line)
+- `src/engine/` Stockfish worker wrapper (`stockfish.ts`), UCI parsing, `useEngineLines`
+- `src/analysis/` game review: Lichess-exact judgements & accuracy (`judge.ts`), move kinds/icons (`review.ts`, `moveIcons.ts`), PGN import, full-game analysis worker queue, masters book lookup, Learn-from-mistakes (`useLearn.ts`)
+- `src/trainer/` playable-line engine shared by Learn-from-mistakes and openings (`drill.ts` pure + `useDrill.ts`)
+- `src/openings/` course data types/loader, progress + FSRS (`progress.ts`), progress bar
+- `src/pages/` Analysis, Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
+- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie (training progress)
+- `scripts/build-openings.ts` + `scripts/openings/` — repertoire builder from Lichess explorer + Stockfish (worker pool)
+- `public/openings/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
+
+## Conventions
+- All chess content comes from engines/real data (Stockfish, Lichess explorer/DBs/tablebase/opening names) — never invented. Judgement thresholds are ported from Lichess source (cited in code comments).
+- Pure logic in `.ts` with unit tests; components in `.tsx` (react-refresh lint rule). No setState-in-effect / refs-in-render (oxlint React rules).
+- Files use LF + UTF-8 (`.gitattributes`). On Windows, Python edits must use `encoding='utf-8', newline=''`.
+- Board highlights/arrows: pass stable keys/memos; full `api.set()` re-config deselects pieces.
+
+## Gotchas
+- stockfish.js (Node) nulls `globalThis.fetch` and can't run 2 instances per thread → build script captures fetch first and uses worker threads (`scripts/openings/sf-worker.ts`).
+- Lichess explorer writes castling as king-takes-rook (`e1h1`) → match moves by SAN.
+- chessground `customSvg`: origin = square top-left, 100 units = 1 square.
+- Lichess club explorer needs a token (no scopes); masters explorer doesn't.
