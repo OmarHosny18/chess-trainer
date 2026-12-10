@@ -35,7 +35,7 @@ h3:first-child { margin-top: 0; }
 .topbar nav { display: flex; gap: 22px; }
 .topbar nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
 .topbar nav a.active, .topbar nav a:hover { color: var(--text); }
-.topbar-end { margin-left: auto; }
+.topbar-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 
 .page { padding: 24px 32px; }
 
@@ -596,3 +596,8 @@ a.brand { color: var(--text); text-decoration: none; }
 .bad-move { color: var(--danger); font-weight: 700; }
 .good-move { color: var(--best); font-weight: 700; }
 button.danger { background: rgb(242 112 106 / 0.18); border-color: rgb(242 112 106 / 0.5); color: var(--danger); font-weight: 700; }
+
+/* ---------- PWA ---------- */
+.offline-chip { font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgb(230 195 92 / 0.18); color: #e6c35c; }
+.update-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px; background: rgb(79 143 247 / 0.15); border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+.update-bar button { padding: 5px 12px; }

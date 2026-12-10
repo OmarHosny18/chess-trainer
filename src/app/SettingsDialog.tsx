@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Board } from '../board/Board'
 import { BOARD_THEMES, PIECE_SETS, findPieceSet } from '../board/themes'
 import { IconClose, IconGear } from './icons'
+import { useInstall } from './pwa'
 import { ANALYSIS_DEPTHS, isUsername, usePlaySound, useSettings, type AnalysisDepth } from './settings'
 
 const PREVIEW_FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'
@@ -11,6 +12,7 @@ export function SettingsButton() {
   const dialog = useRef<HTMLDialogElement>(null)
   const s = useSettings()
   const play = usePlaySound()
+  const install = useInstall()
   const set = findPieceSet(s.pieceSet)
   const [nameDraft, setNameDraft] = useState(s.username)
   const nameValid = isUsername(nameDraft)
@@ -88,9 +90,18 @@ export function SettingsButton() {
 
             <h3>Game analysis</h3>
             <select value={s.analysisDepth} onChange={(e) => s.setAnalysisDepth(e.target.value as AnalysisDepth)} aria-label="Analysis depth">
-              <option value="fast">Fast آ· depth {ANALYSIS_DEPTHS.fast} (~10 s per game)</option>
-              <option value="standard">Standard آ· depth {ANALYSIS_DEPTHS.standard} (~1 min per game)</option>
+              <option value="fast">Fast · depth {ANALYSIS_DEPTHS.fast} (~10 s per game)</option>
+              <option value="standard">Standard · depth {ANALYSIS_DEPTHS.standard} (~1 min per game)</option>
             </select>
+
+            {install && (
+              <>
+                <h3>App</h3>
+                <button type="button" className="primary" onClick={() => void install()}>
+                  Install Chess Trainer as an app
+                </button>
+              </>
+            )}
 
             <h3>Sound</h3>
             <label className="row">

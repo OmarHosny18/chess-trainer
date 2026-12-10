@@ -1,7 +1,7 @@
 # Architecture — how everything works
 
 > Companion to `docs/PROGRESS.md` (status/next). Keep this in sync when a design changes.
-> Last updated: 2026-12-10 (session 2, Phases 4–6)
+> Last updated: 2026-12-10 (session 3, Phases 4–6 + 8)
 
 ## 1. Stack & layout
 - **Vite 8 + React 19 + TypeScript 7** (strict), **React Router 8** (`createBrowserRouter`, lazy routes), **oxlint**, **Vitest 5** (unit), **Playwright 1.65** (e2e against `vite build && vite preview` on port 4174).
@@ -12,7 +12,7 @@
 
 ```
 src/
-  app/       Layout, routes, settings (context + localStorage), SettingsDialog, icons
+  app/       Layout, routes, settings (context + localStorage), SettingsDialog, icons, pwa.ts (online/install hooks), PwaUi.tsx (offline chip, update bar)
   board/     Board (chessground wrapper), themes, board.css, EvalBar, MoveList, NavBar, PromotionPicker, sound, useLine
   engine/    stockfish.ts (worker wrapper), uci.ts (parsing/score math), useEngine.ts (live lines hook)
   analysis/  judge, review (kinds), moveIcons, MoveIcon, pgn, analyzeGame, useGameAnalysis, book,
@@ -25,7 +25,7 @@ src/
   lib/       chess.ts (dests, promotion, pv→SAN/moves), line.ts (replay/branching), time.ts (relTime, timeAgo, useNow), srs.ts (FSRS: ratingFor, nextCard)
   db/        db.ts (Dexie schema), useSetting.ts (localStorage setting hook)
   pages/     Home, Analysis, Games, Puzzles, Mistakes, BlunderCheck, Openings, Course, OpeningTrainer
-scripts/     build-openings.ts, openings/{courses,tree,sources,sf-worker}.ts, build-puzzles.ts, puzzles/lib.ts, copy-engine.mjs
+scripts/     make-icons.ts (app icons), build-openings.ts, openings/{courses,tree,sources,sf-worker}.ts, build-puzzles.ts, puzzles/lib.ts, copy-engine.mjs
 public/      engine/ (copied), pieces/<set>/{w,b}{K,Q,R,B,N,P}.svg, sounds/*.mp3, openings/*.json, puzzles/{index,b500…b1900}.json
 e2e/         helpers.ts (fixture fails a test on any console error; orientation-aware clicks), board/analysis/openings specs
 ```
@@ -101,13 +101,19 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - **Activity** (`training/activity.ts`, Dexie `activity` keyed by **local** day `YYYY-MM-DD`): counters `openings, puzzles, ratedPuzzles, mistakes, blunderRounds`; bumped by `markSeen`/`recordRun` (openings), `recordAttempt` (puzzles), `recordMistakeAttempt`, blunder rounds; failures are logged, never thrown. `streak()` = consecutive active days ending today, or yesterday if today has nothing yet. `DAILY = {mistakes: 5, blunderRounds: 1, ratedPuzzles: 10}`.
 - **Home** (`pages/Home.tsx`): reads activity, all opening progress (`useAllProgress`, due via `isDue`), training data, puzzle rating; plan items done when target reached (openings: nothing due).
 
-## 10. Settings & storage
+## 10. Installable app + offline (Phase 8)
+- `vite-plugin-pwa` 2.0.0 in `vite.config.ts`: `registerType: 'prompt'`, `injectRegister: false` (registration happens in React via `useRegisterSW` from `virtual:pwa-register/react`, inside `UpdateBar`), manifest inline (icons `/icon-192.png`, `/icon-512.png`, maskable `/icon-maskable-512.png`). Workbox `generateSW`: `globPatterns` `**/*.{js,css,html,svg,png,mp3,wasm,json,webmanifest}`, `globIgnores: ['puzzles/**']`, `maximumFileSizeToCacheInBytes` 3 MB (stockfish.wasm ≈ 1.85 MB), `navigateFallback: '/index.html'`; runtime caching: `/puzzles/b<lo>.json` CacheFirst (`puzzle-bands`, max 20), `/puzzles/index.json` StaleWhileRevalidate. Cross-origin APIs (chess.com, Lichess explorer) are not matched → network only. The engine worker's own fetches are served by the SW (dedicated workers are controlled by the page's SW).
+- Service worker only exists in the production build (`dist/sw.js`, `dist/workbox-*.js`, `dist/manifest.webmanifest`); `npm run dev` has none (no `devOptions`).
+- `src/app/pwa.ts`: `useOnline()` (`useSyncExternalStore` on online/offline events); `useInstall()` → install function or null, from a module-level `beforeinstallprompt` listener (prevents the default mini-infobar; cleared on `appinstalled`). `PwaUi.tsx`: `OfflineChip`, `UpdateBar` (Reload → `updateServiceWorker()`, Later hides it).
+- Icons: `node scripts/make-icons.ts` wraps `public/pieces/cburnett/wN.svg` (GPL-2.0+) in a 512 rounded square (`#171b22` + accent tint), writes `public/icon.svg` and renders PNGs with Playwright's Chromium (maskable variant has 22% padding, square corners).
+
+## 10b. Settings & storage
 - localStorage keys (`chess-trainer:` prefix, JSON, validated on read with fallback): `pieceSet`, `boardTheme`, `soundOn`, `volume` (0–1), `username` (`/^[A-Za-z0-9_-]{3,25}$/`), `analysisDepth` (`fast`=14 | `standard`=18), `lastSync` (ms), `puzzleRating`, `puzzleRatedCount`, `puzzleTheme`, `puzzleRange`, `woodpecker`.
 - IndexedDB `chess-trainer` (Dexie): v1 `progress`; v2 adds `games` (`id, endTime, timeClass, outcome`) and `archives` (`url`); v3 adds `puzzles` (`id, due`) and `puzzleLog` (`++seq, at`); **v4** adds `mistakes` (`id, due` — `{id, attempts, solved, lastAt, card?, due?}`) and `activity` (`day`). Bump the version again when adding tables (keep earlier `version()` declarations).
 
 ## 11. Testing map
 - Unit (Vitest, 158): uci parsing/score math, Engine wrapper with a fake Worker (handshake, cancel, stale output, FEN injection), chess/line helpers, themes (all 108 piece files exist), settings fallback, judge + accuracy (lila vectors), PGN parsing, analyzeGame (fake engine), review kinds, drill rules, FSRS/progress/stats/trap linking, time formatting, **generated opening data**, tree builder (fake explorer/engine), chess.com parsing/validation (incl. real opening slugs), month sync with fake deps (skip finished months, cancel, bad username), saved-analysis builder, `timeAgo`, puzzle build helpers (pzstd splitting, CSV, filter, bands, sampling, legality), **generated puzzle data** (15×2,000, bands, unique, all moves legal, solver last — ~12 s), Elo rating, puzzle records/review, woodpecker cycles, drill `acceptMate`, user-move extraction from a saved analysis, phase heuristic, repertoire map/deviation/grouping, mistake records + queue, blunder-check rounds, activity day/streak.
-- E2E (Playwright, 35): board (engine, moves, nav/keys/branching, promotion, settings persistence), analysis (import → labels/icons/badge/opening name, learn flow, show/skip, best-line card, Move details jumps, no panel scroll, bad PGN, XSS), openings (grid/filter/search, course page explainer/steps/traps/Drill state, learn→practice→learned→Review all, mistakes/arrow/"not learned yet", hint, punish & avoid traps from move 1, drill empty state, bad course id), games (**fake chess.com API via `page.route`**: sync/filters/search/re-sync fetches only the current month, background analysis → saved review restored without re-running (also after reload), pause/resume, 404/429/bad-link errors), puzzles (rated solve → rating up + info + next; wrong move → red flash → show solution → rating down → Review shows next due; hint; theme mate-in-1 filter; woodpecker set and position advance). Puzzle tests read the solution from the built data via the `data-puzzle` attribute on the status element. Training (`e2e/training.spec.ts`, shared fake API in `e2e/fakeChessCom.ts`, games analysed for real): Home (logo, nudge, plan, `/?game=` redirect), My mistakes (Nf6?? game move rejected → show move → punishment context → scheduled → plan 1/5, streak 1), Opening habits (e5 vs c6, e4 vs d4, Practise line link), Blunder check (Nf6 unsafe → play Qxf7#, round completes, plan ticked). The e2e fixture now starts at `/analysis`.
+- E2E (Playwright, 38): board (engine, moves, nav/keys/branching, promotion, settings persistence), analysis (import → labels/icons/badge/opening name, learn flow, show/skip, best-line card, Move details jumps, no panel scroll, bad PGN, XSS), openings (grid/filter/search, course page explainer/steps/traps/Drill state, learn→practice→learned→Review all, mistakes/arrow/"not learned yet", hint, punish & avoid traps from move 1, drill empty state, bad course id), games (**fake chess.com API via `page.route`**: sync/filters/search/re-sync fetches only the current month, background analysis → saved review restored without re-running (also after reload), pause/resume, 404/429/bad-link errors), puzzles (rated solve → rating up + info + next; wrong move → red flash → show solution → rating down → Review shows next due; hint; theme mate-in-1 filter; woodpecker set and position advance). Puzzle tests read the solution from the built data via the `data-puzzle` attribute on the status element. Training (`e2e/training.spec.ts`, shared fake API in `e2e/fakeChessCom.ts`, games analysed for real): Home (logo, nudge, plan, `/?game=` redirect), My mistakes (Nf6?? game move rejected → show move → punishment context → scheduled → plan 1/5, streak 1), Opening habits (e5 vs c6, e4 vs d4, Practise line link), Blunder check (Nf6 unsafe → play Qxf7#, round completes, plan ticked). The e2e fixture now starts at `/analysis`. PWA (`e2e/pwa.spec.ts`): manifest fields + icons are PNGs + theme-color; after the SW installs and controls the page, `context.setOffline(true)` → Home, Analysis engine lines, Openings grid/course, Sync's offline message, and a previously loaded puzzle band all work. Note: the SW is active in every e2e context (production preview); tests start with fresh contexts so caches don't leak.
 - E2E needs network for the Lichess masters explorer (book labels); chess.com is faked. The fixture fails any test that logs a console **error**; tests that provoke errors on purpose declare them with `test.use({ expectedConsoleErrors: [regex] })` (e.g. the browser's own "Failed to load resource: 404").
 
 ## 12. Gotchas (root causes, so they're not rediscovered)
@@ -119,6 +125,7 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - Lichess explorer castling notation (`e1h1`) ≠ chess.js (`e1g1`) → match SAN.
 - Lichess club explorer requires a token (any, no scopes); masters/tablebase don't.
 - Browsers log failed HTTP responses (404/429) as console errors themselves — not app errors (see `expectedConsoleErrors`).
+- `vite-plugin-pwa` only emits the manifest/SW in `vite build` — check PWA behaviour on `npm run preview` / e2e, not the dev server.
 - Lichess puzzle DB is pzstd (skippable frame before every zstd frame) — Node's decoder stops at the 2nd one; split frames yourself.
 - Node type stripping rejects TS constructor parameter properties (`constructor(private x)`) in `scripts/` — declare fields explicitly.
 - chess.com ECO slugs embed moves in two styles (`-3.c4`, `...e5` glued to words) — see `openingFromEcoUrl`.

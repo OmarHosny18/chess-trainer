@@ -1,6 +1,6 @@
 # Chess Trainer — project memory
 
-Browser chess trainer to take the user from ~950 → 1200 (chess.com rapid). Desktop-only, local-only (no server), installable PWA planned.
+Browser chess trainer to take the user from ~950 → 1200 (chess.com rapid). Desktop-only, local-only (no server), installable PWA (works offline).
 Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), chess.js, Stockfish 19 WASM (Web Worker), Dexie (IndexedDB), ts-fsrs (spaced repetition), Vitest + Playwright.
 
 ## Session protocol (the memory system)
@@ -16,6 +16,8 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `npm run dev` — dev server (http://localhost:5173). After renaming/deleting modules, restart it (Vite caches old paths).
 - `npm run typecheck` · `npm run lint` (oxlint) · `npm test` (Vitest: `src/**/*.test.ts`, `scripts/**/*.test.ts`) · `npm run test:e2e` (Playwright on the production build, port 4174).
 - `npm run build:openings [-- --only=queens-gambit,london]` — rebuild opening data (needs `LICHESS_TOKEN` in `.env`; cached in `scripts/.cache`, reruns ~seconds).
+- `node scripts/make-icons.ts` — regenerate app icons (`public/icon*.{svg,png}`, `apple-touch-icon.png`) from the cburnett knight.
+- PWA (service worker, manifest) exists only in `npm run build` / `npm run preview`, not in `npm run dev`.
 - `npm run build:puzzles` — rebuild `public/puzzles/` from the Lichess puzzle DB (downloads 311 MB once to `scripts/.cache`; ~22 s after that).
 - Git: private GitHub repo `OmarHosny18/chess-trainer` (`origin`); one branch per phase; commit/push/merge only when the user asks.
 

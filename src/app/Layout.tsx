@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { OfflineChip, UpdateBar } from './PwaUi'
 import { SettingsButton } from './SettingsDialog'
 import { SettingsProvider } from './SettingsProvider'
 
@@ -21,9 +22,11 @@ export function Layout() {
           <NavLink to="/blunder-check">Blunder check</NavLink>
         </nav>
         <div className="topbar-end">
+          <OfflineChip />
           <SettingsButton />
         </div>
       </header>
+      <UpdateBar />
       <main className="page">
         <Outlet />
       </main>

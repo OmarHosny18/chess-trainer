@@ -49,7 +49,7 @@ export async function fetchJson(url: string, signal: AbortSignal): Promise<unkno
     res = await fetch(url, { signal })
   } catch (err) {
     if (signal.aborted) throw err
-    throw new SyncError("Couldn't reach Chess.com. Check your internet connection.")
+    throw new SyncError(navigator.onLine ? "Couldn't reach Chess.com. Check your internet connection." : "You're offline. Connect to the internet to sync your games.")
   }
   if (res.status === 404) throw new SyncError('No Chess.com player with that username. Check it in ⚙ Settings.')
   if (res.status === 429) throw new SyncError('Chess.com is rate-limiting requests. Try again in a minute.')
