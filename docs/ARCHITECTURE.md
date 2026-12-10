@@ -1,13 +1,13 @@
 # Architecture — how everything works
 
 > Companion to `docs/PROGRESS.md` (status/next). Keep this in sync when a design changes.
-> Last updated: 2026-12-10 (session 2, Phase 4)
+> Last updated: 2026-12-10 (session 2, Phases 4–5)
 
 ## 1. Stack & layout
 - **Vite 8 + React 19 + TypeScript 7** (strict), **React Router 8** (`createBrowserRouter`, lazy routes), **oxlint**, **Vitest 5** (unit), **Playwright 1.65** (e2e against `vite build && vite preview` on port 4174).
 - Chess: **chess.js 1.4** (rules/PGN), **@lichess-org/chessground 10.5** (board UI, GPL), **stockfish 19** npm (WASM; lite single-threaded build copied to `public/engine/` by `scripts/copy-engine.mjs` on `postinstall`).
 - Storage: **localStorage** for small settings, **Dexie 4 / IndexedDB** for training progress. Spaced repetition: **ts-fsrs 6**.
-- Routes (`src/app/routes.tsx`, each page its own lazy chunk): `/` Analysis (`?game=<uuid>` opens a synced game) · `/games` Chess.com games · `/openings` grid · `/openings/:courseId` course · `/openings/:courseId/train?mode=…&item=…` trainer.
+- Routes (`src/app/routes.tsx`, each page its own lazy chunk): `/` Analysis (`?game=<uuid>` opens a synced game) · `/games` Chess.com games · `/puzzles` (`?mode=rated|theme|review|woodpecker`) · `/openings` grid · `/openings/:courseId` course · `/openings/:courseId/train?mode=…&item=…` trainer.
 - Layout (`src/app/Layout.tsx`): top bar (brand, nav, ⚙ settings) + `<Outlet/>`, wrapped in `SettingsProvider`.
 
 ```
@@ -20,11 +20,12 @@ src/
   trainer/   drill.ts (pure playable-line rules), useDrill.ts (timers/sounds/flash)
   openings/  data.ts (types, loader, trap↔line linking), progress.ts (Dexie + FSRS + stats), ProgressBar
   games/     chesscom.ts (API parsing/validation), sync.ts (month sync), store.ts (Dexie, saved analyses), analysisQueue.ts (background)
-  lib/       chess.ts (dests, promotion, pv→SAN/moves), line.ts (replay/branching), time.ts (relTime, useNow)
+  puzzles/   data.ts (index/bands/rows), rating.ts (Elo), store.ts (attempts + review cards), woodpecker.ts
+  lib/       chess.ts (dests, promotion, pv→SAN/moves), line.ts (replay/branching), time.ts (relTime, timeAgo, useNow), srs.ts (FSRS: ratingFor, nextCard)
   db/        db.ts (Dexie schema), useSetting.ts (localStorage setting hook)
-  pages/     Analysis, Games, Openings, Course, OpeningTrainer
-scripts/     build-openings.ts, openings/{courses,tree,sources,sf-worker}.ts, copy-engine.mjs
-public/      engine/ (copied), pieces/<set>/{w,b}{K,Q,R,B,N,P}.svg, sounds/*.mp3, openings/*.json
+  pages/     Analysis, Games, Puzzles, Openings, Course, OpeningTrainer
+scripts/     build-openings.ts, openings/{courses,tree,sources,sf-worker}.ts, build-puzzles.ts, puzzles/lib.ts, copy-engine.mjs
+public/      engine/ (copied), pieces/<set>/{w,b}{K,Q,R,B,N,P}.svg, sounds/*.mp3, openings/*.json, puzzles/{index,b500…b1900}.json
 e2e/         helpers.ts (fixture fails a test on any console error; orientation-aware clicks), board/analysis/openings specs
 ```
 
@@ -51,7 +52,7 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - **Learn from mistakes** (`useLearn.ts`, `LearnPanel.tsx`): queue = user's `learnable` moves; phases `find → checking → solved|fail|played`, `revealed`, `done`; acceptance = engine best, mate, or lila retrospect rule `povDiff(newEval, evalBefore) > −0.04` (try evaluated at depth 14 on the shared engine); outcomes per mistake (solved/revealed/skipped) drive the dots. After solving: `useDrill` plays the engine PV (user's side) or watches it.
 
 ## 5. Playable-line trainer (`src/trainer`) — shared by Learn-from-mistakes and openings
-- `drill.ts` (pure, unit-tested): `DrillState {startFen, line(uci[]), index, side, strikes, mistakes}`; `tryMove` (exact UCI match; unspecified promotion accepted) → correct/wrong/complete; wrong adds a strike + mistake; `showsArrow` after **2 strikes**; `autoReply` for the other side.
+- `drill.ts` (pure, unit-tested): `DrillState {startFen, line(uci[]), index, side, strikes, mistakes, acceptMate?}`; with `acceptMate` (puzzles) any legal checkmating move completes the line (the line is rewritten to end with it); `tryMove` (exact UCI match; unspecified promotion accepted) → correct/wrong/complete; wrong adds a strike + mistake; `showsArrow` after **2 strikes**; `autoReply` for the other side.
 - `useDrill(init?)`: timers (opponent reply 450 ms, watch mode 900 ms/move), sounds, wrong-move red flash (600 ms), exposes `fen, lastMove, arrow, next, progress {index,total,mistakes}, done, watching`.
 
 ## 6. Opening trainer
@@ -83,16 +84,24 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - **Analysis page** (`?game=`): id validated (`/^[0-9a-f-]{8,64}$/i`, invalid → error derived during render); `getGame` → `onImport(parsePgn(pgn), {id, pgn, saved})`; a saved analysis whose eval count matches the positions is restored via `useGameAnalysis.restore()` (status `done`, `restored: true`), else analysed at the Settings depth; when a fresh analysis of a stored game finishes (status `done` only after engine **and** book lookup), it is saved once (`savedFor` ref). Pasting a PGN clears `?game`.
 - **Games page** (`pages/Games.tsx`): `useGames()` (liveQuery, newest first), filters/search/paging in memory (50/page), queue bar, sync button with progress; `lastSync` in localStorage.
 
-## 8. Settings & storage
-- localStorage keys (`chess-trainer:` prefix, JSON, validated on read with fallback): `pieceSet`, `boardTheme`, `soundOn`, `volume` (0–1), `username` (`/^[A-Za-z0-9_-]{3,25}$/`), `analysisDepth` (`fast`=14 | `standard`=18), `lastSync` (ms).
-- IndexedDB `chess-trainer` (Dexie): v1 `progress`; **v2** adds `games` (`id, endTime, timeClass, outcome`) and `archives` (`url`). Bump the version again when adding tables (keep earlier `version()` declarations).
+## 8. Puzzles (Phase 5)
+- **Build** (`npm run build:puzzles` → `scripts/build-puzzles.ts`): downloads `https://database.lichess.org/lichess_db_puzzle.csv.zst` once to `scripts/.cache/` (311 MB). The file is **pzstd**: every zstd frame is preceded by a skippable frame (magic `0x184D2A5?`, 4-byte payload = next frame's compressed size); Node's streaming decoder stops at the 2nd skippable frame, so `pzstdFrames()` splits the buffer and each frame is decompressed with `zlib.zstdDecompressSync` (36 frames, 1.18 GB, ~10 s). CSV header: `PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate` (no quoted fields). Filter `qualifies`: rating 500–2000, RD ≤ 90, popularity ≥ 85, plays ≥ 500. Band = floor((rating−500)/100) clamped to 0..14; per band a seeded (mulberry32, seed 20261210) `Reservoir` of 2,000; illegal ones dropped (none so far). Output: `public/puzzles/b<lo>.json` = `PuzzleRow[]` `[id, fen, moves(uci, space-separated), rating, themes, openings]` sorted by rating; `index.json` = `{bands[{lo,hi,count,file}], themes{name:count}, total, source, built}`.
+- **Format semantics**: FEN = position before the opponent's move; `moves[0]` = opponent, then solver/opponent alternately, **solver always last** (data test checks even length). `solverSide` = side not to move in the FEN.
+- **App** (`pages/Puzzles.tsx`): `loadPuzzleIndex`, `loadBand(index, i)` (file name must match `/^b\d{3,4}\.json$/`, cached); `findNext()` per mode (pure lookup) → `showNext()` applies it; rated/theme pick a random **unseen** puzzle (`pickRandom`, excluding every id in the `puzzles` table) in range (rated: `targetRange(rating)` = ±100 clamped to 500–2000); review = `dueForReview` (oldest due first); woodpecker = `set.rows[set.pos]`. `PuzzleExercise` (keyed per puzzle) = `useDrill({start: fen, line: moves, side, acceptMate: true})`; result reported once (solved → effect-event; revealed → on click). Rated only in rated/theme modes and only on the first attempt.
+- **Rating** (`rating.ts`): Elo vs the puzzle's Lichess rating, K = 40 for the first 30 rated puzzles then 20, clamped 400–3000; stored in localStorage `puzzleRating`, `puzzleRatedCount`.
+- **Store** (`puzzles/store.ts`, Dexie v3): `puzzles` `{id, row, attempts, solved, lastSolved, lastAt, card?, due?}` (index `due`); `puzzleLog` `{seq++, at, id, mode, solved, rated, ratingAfter?, ms}`. `applyAttempt`: clean = no mistake, no hint, not revealed; a non-clean attempt creates/advances an FSRS card (revealed counts as a mistake); once a card exists every attempt advances it.
+- **Woodpecker** (`woodpecker.ts`, localStorage `woodpecker`): `{rows (100), pos, cycle, cycleStartedAt, cycleMs, solvedThisCycle, history[{cycle, ms, solved, total}]}`; set = shuffled puzzles in [rating−150, rating]; `advance()` closes a cycle after the last puzzle.
 
-## 9. Testing map
-- Unit (Vitest, 120): uci parsing/score math, Engine wrapper with a fake Worker (handshake, cancel, stale output, FEN injection), chess/line helpers, themes (all 108 piece files exist), settings fallback, judge + accuracy (lila vectors), PGN parsing, analyzeGame (fake engine), review kinds, drill rules, FSRS/progress/stats/trap linking, time formatting, **generated opening data**, tree builder (fake explorer/engine), chess.com parsing/validation (incl. real opening slugs), month sync with fake deps (skip finished months, cancel, bad username), saved-analysis builder, `timeAgo`.
-- E2E (Playwright, 26): board (engine, moves, nav/keys/branching, promotion, settings persistence), analysis (import → labels/icons/badge/opening name, learn flow, show/skip, best-line card, Move details jumps, no panel scroll, bad PGN, XSS), openings (grid/filter/search, course page explainer/steps/traps/Drill state, learn→practice→learned→Review all, mistakes/arrow/"not learned yet", hint, punish & avoid traps from move 1, drill empty state, bad course id), games (**fake chess.com API via `page.route`**: sync/filters/search/re-sync fetches only the current month, background analysis → saved review restored without re-running (also after reload), pause/resume, 404/429/bad-link errors).
+## 9. Settings & storage
+- localStorage keys (`chess-trainer:` prefix, JSON, validated on read with fallback): `pieceSet`, `boardTheme`, `soundOn`, `volume` (0–1), `username` (`/^[A-Za-z0-9_-]{3,25}$/`), `analysisDepth` (`fast`=14 | `standard`=18), `lastSync` (ms), `puzzleRating`, `puzzleRatedCount`, `puzzleTheme`, `puzzleRange`, `woodpecker`.
+- IndexedDB `chess-trainer` (Dexie): v1 `progress`; v2 adds `games` (`id, endTime, timeClass, outcome`) and `archives` (`url`); **v3** adds `puzzles` (`id, due`) and `puzzleLog` (`++seq, at`). Bump the version again when adding tables (keep earlier `version()` declarations).
+
+## 10. Testing map
+- Unit (Vitest, 142): uci parsing/score math, Engine wrapper with a fake Worker (handshake, cancel, stale output, FEN injection), chess/line helpers, themes (all 108 piece files exist), settings fallback, judge + accuracy (lila vectors), PGN parsing, analyzeGame (fake engine), review kinds, drill rules, FSRS/progress/stats/trap linking, time formatting, **generated opening data**, tree builder (fake explorer/engine), chess.com parsing/validation (incl. real opening slugs), month sync with fake deps (skip finished months, cancel, bad username), saved-analysis builder, `timeAgo`, puzzle build helpers (pzstd splitting, CSV, filter, bands, sampling, legality), **generated puzzle data** (15×2,000, bands, unique, all moves legal, solver last — ~12 s), Elo rating, puzzle records/review, woodpecker cycles, drill `acceptMate`.
+- E2E (Playwright, 31): board (engine, moves, nav/keys/branching, promotion, settings persistence), analysis (import → labels/icons/badge/opening name, learn flow, show/skip, best-line card, Move details jumps, no panel scroll, bad PGN, XSS), openings (grid/filter/search, course page explainer/steps/traps/Drill state, learn→practice→learned→Review all, mistakes/arrow/"not learned yet", hint, punish & avoid traps from move 1, drill empty state, bad course id), games (**fake chess.com API via `page.route`**: sync/filters/search/re-sync fetches only the current month, background analysis → saved review restored without re-running (also after reload), pause/resume, 404/429/bad-link errors), puzzles (rated solve → rating up + info + next; wrong move → red flash → show solution → rating down → Review shows next due; hint; theme mate-in-1 filter; woodpecker set and position advance). Puzzle tests read the solution from the built data via the `data-puzzle` attribute on the status element.
 - E2E needs network for the Lichess masters explorer (book labels); chess.com is faked. The fixture fails any test that logs a console **error**; tests that provoke errors on purpose declare them with `test.use({ expectedConsoleErrors: [regex] })` (e.g. the browser's own "Failed to load resource: 404").
 
-## 10. Gotchas (root causes, so they're not rediscovered)
+## 11. Gotchas (root causes, so they're not rediscovered)
 - chessground: a full `api.set()` deselects the picked piece → arrows via `setAutoShapes`; create the board in a layout effect declared before the config effect.
 - `scrollIntoView` scrolls every scrollable ancestor → scroll lists manually.
 - Vite dev server keeps stale module paths after renames/deletes → restart it.
@@ -101,4 +110,6 @@ e2e/         helpers.ts (fixture fails a test on any console error; orientation-
 - Lichess explorer castling notation (`e1h1`) ≠ chess.js (`e1g1`) → match SAN.
 - Lichess club explorer requires a token (any, no scopes); masters/tablebase don't.
 - Browsers log failed HTTP responses (404/429) as console errors themselves — not app errors (see `expectedConsoleErrors`).
+- Lichess puzzle DB is pzstd (skippable frame before every zstd frame) — Node's decoder stops at the 2nd one; split frames yourself.
+- Node type stripping rejects TS constructor parameter properties (`constructor(private x)`) in `scripts/` — declare fields explicitly.
 - chess.com ECO slugs embed moves in two styles (`-3.c4`, `...e5` glued to words) — see `openingFromEcoUrl`.

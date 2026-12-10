@@ -30,11 +30,13 @@ export interface DrillInit {
   start: string
   line: string[]
   side: 'w' | 'b'
+  /** Puzzles: any checkmate solves. */
+  acceptMate?: boolean
 }
 
 /** React wrapper around drill.ts: timed auto-replies, sounds, wrong-move flash, watch mode. */
 export function useDrill(init?: DrillInit) {
-  const [s, setS] = useState<State | null>(() => (init ? { drill: newDrill(init.start, init.line, init.side), watch: false, wrong: null } : null))
+  const [s, setS] = useState<State | null>(() => (init ? { drill: newDrill(init.start, init.line, init.side, init.acceptMate), watch: false, wrong: null } : null))
   const playSound = usePlaySound()
   const d = s?.drill
 
@@ -60,8 +62,8 @@ export function useDrill(init?: DrillInit) {
     return () => clearTimeout(id)
   }, [s?.wrong])
 
-  function start(startFen: string, line: string[], side: 'w' | 'b', watch = false) {
-    setS({ drill: newDrill(startFen, line, side), watch, wrong: null })
+  function start(startFen: string, line: string[], side: 'w' | 'b', watch = false, acceptMate = false) {
+    setS({ drill: newDrill(startFen, line, side, acceptMate), watch, wrong: null })
   }
 
   /** Returns true when the move was the expected one. */
@@ -74,7 +76,8 @@ export function useDrill(init?: DrillInit) {
       setS({ ...s, drill: state, wrong: [move.from, move.to] })
       return false
     }
-    playSound(soundForSan(sanOf(fen, expected(s.drill))))
+    // the move actually played (it can differ from the stored one: an alternative checkmate)
+    playSound(soundForSan(sanOf(fen, `${move.from}${move.to}${move.promotion ?? ''}`)))
     setS({ ...s, drill: state, wrong: null })
     return true
   }

@@ -16,6 +16,8 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `npm run dev` — dev server (http://localhost:5173). After renaming/deleting modules, restart it (Vite caches old paths).
 - `npm run typecheck` · `npm run lint` (oxlint) · `npm test` (Vitest: `src/**/*.test.ts`, `scripts/**/*.test.ts`) · `npm run test:e2e` (Playwright on the production build, port 4174).
 - `npm run build:openings [-- --only=queens-gambit,london]` — rebuild opening data (needs `LICHESS_TOKEN` in `.env`; cached in `scripts/.cache`, reruns ~seconds).
+- `npm run build:puzzles` — rebuild `public/puzzles/` from the Lichess puzzle DB (downloads 311 MB once to `scripts/.cache`; ~22 s after that).
+- Git: private GitHub repo `OmarHosny18/chess-trainer` (`origin`); one branch per phase; commit/push/merge only when the user asks.
 
 ## Code map
 - `src/board/` board (chessground wrapper, themes, sounds, move list, nav bar, `useLine` = navigable move line)
@@ -24,10 +26,11 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `src/trainer/` playable-line engine shared by Learn-from-mistakes and openings (`drill.ts` pure + `useDrill.ts`)
 - `src/openings/` course data types/loader, progress + FSRS (`progress.ts`), progress bar
 - `src/games/` chess.com API parsing/validation, month sync, Dexie store + saved analyses, background analysis queue
-- `src/pages/` Analysis (`?game=<uuid>`), Games, Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
-- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie v2 (progress, games, archives)
-- `scripts/build-openings.ts` + `scripts/openings/` — repertoire builder from Lichess explorer + Stockfish (worker pool)
-- `public/openings/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
+- `src/puzzles/` puzzle data/bands, Elo rating, attempts + review cards, woodpecker; `src/lib/srs.ts` shared FSRS helpers
+- `src/pages/` Analysis (`?game=<uuid>`), Games, Puzzles (`?mode=`), Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
+- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie v3 (progress, games, archives, puzzles, puzzleLog)
+- `scripts/build-openings.ts` + `scripts/openings/` — repertoire builder from Lichess explorer + Stockfish (worker pool); `scripts/build-puzzles.ts` + `scripts/puzzles/lib.ts`
+- `public/openings/*.json`, `public/puzzles/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
 
 ## Conventions
 - All chess content comes from engines/real data (Stockfish, Lichess explorer/DBs/tablebase/opening names) — never invented. Judgement thresholds are ported from Lichess source (cited in code comments).

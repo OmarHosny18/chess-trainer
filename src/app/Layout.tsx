@@ -13,6 +13,7 @@ export function Layout() {
           </NavLink>
           <NavLink to="/games">Games</NavLink>
           <NavLink to="/openings">Openings</NavLink>
+          <NavLink to="/puzzles">Puzzles</NavLink>
         </nav>
         <div className="topbar-end">
           <SettingsButton />

@@ -20,17 +20,20 @@ export interface DrillState {
   strikes: number
   /** Total wrong moves in this run (for spaced repetition later). */
   mistakes: number
+  /** Puzzles: any checkmating move counts as the solution (Lichess rule). */
+  acceptMate?: boolean
 }
 
 export type DrillResult = 'correct' | 'wrong' | 'complete'
 
-export const newDrill = (startFen: string, line: string[], side: 'w' | 'b'): DrillState => ({
+export const newDrill = (startFen: string, line: string[], side: 'w' | 'b', acceptMate = false): DrillState => ({
   startFen,
   line,
   index: 0,
   side,
   strikes: 0,
   mistakes: 0,
+  acceptMate,
 })
 
 export function fenAt(d: DrillState, index = d.index): string {
@@ -58,10 +61,24 @@ export function tryMove(d: DrillState, move: MoveInput): { state: DrillState; re
   // A promotion without a chosen piece matches the expected one (queen by default otherwise).
   const got = toUci(move)
   if (got !== want && !(want.length === 5 && got === want.slice(0, 4) && !move.promotion)) {
+    if (d.acceptMate && mates(fenAt(d), move)) {
+      // a different checkmate also solves it: the line ends with the user's move
+      return { state: { ...d, line: [...d.line.slice(0, d.index), got], index: d.index + 1, strikes: 0 }, result: 'complete' }
+    }
     return { state: { ...d, strikes: d.strikes + 1, mistakes: d.mistakes + 1 }, result: 'wrong' }
   }
   const next = { ...d, index: d.index + 1, strikes: 0 }
   return { state: next, result: isDone(next) ? 'complete' : 'correct' }
+}
+
+function mates(fen: string, move: MoveInput) {
+  try {
+    const c = new Chess(fen)
+    c.move(move)
+    return c.isCheckmate()
+  } catch {
+    return false
+  }
 }
 
 /** Plays the other side's next move (call when it is not the user's turn). */

@@ -2,7 +2,7 @@
 
 > **Read this first every session**, then `docs/ARCHITECTURE.md` for how things work.
 > Update both at the end of every session/phase, before `/compact` or `/clear`, or when the user says "update memory" (protocol in `CLAUDE.md`).
-> Last updated: **2026-12-10** (end of session 2 — Phase 4 done)
+> Last updated: **2026-12-10** (session 2 — Phases 4 and 5 done)
 
 ---
 
@@ -21,12 +21,13 @@
 | Phase 1 — board, themes, pieces, sounds, Stockfish, settings | ✅ done |
 | Phase 2 — game analysis / review / learn from mistakes | ✅ done |
 | Phase 3 — opening trainer | ✅ done — all 4 courses built (91 lines, 47 traps) |
-| Phase 4 — chess.com import | ✅ done (branch `feat/chesscom-import`, **uncommitted** — ask the user before committing) |
-| Phase 5 — puzzles | ⏭ **next** (not started) |
-| Phases 6–8 | not started |
-| Git | repo created 2026-12-10 (user approved). `main` = baseline commit `864d0a4` (Phases 1–3). Phase 4 work sits **uncommitted on `feat/chesscom-import`**. Conventional Commits; never commit/push without the user asking. |
-| Tests (last run 2026-12-10, end of Phase 4) | **120 unit (Vitest) + 26 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 116 KB gz, Games page 3.4 KB) |
-| Dev server | `npm run dev` → http://localhost:5173 (Analysis = `/`, Games = `/games`, Openings = `/openings`) |
+| Phase 4 — chess.com import | ✅ done, committed `00b9def`, merged into `main` |
+| Phase 5 — puzzles | ✅ done on branch `feat/puzzles` (**uncommitted** at time of writing — ask before committing) |
+| Phase 6 — personal training + Blunder check | ⏭ **next** |
+| Phases 7–8 | not started |
+| Git / GitHub | Local repo + **private** GitHub repo https://github.com/OmarHosny18/chess-trainer (created 2026-12-10 at the user's request; `origin`, HTTPS, `gh` logged in as OmarHosny18). `main` = `00b9def` (Phases 1–4), pushed. `feat/chesscom-import` pushed. Phase 5 work on `feat/puzzles` (not yet committed/pushed). Conventional Commits; never commit/push/merge without the user asking. `.env` is git-ignored (never pushed). |
+| Tests (last run 2026-12-10, end of Phase 5) | **142 unit (Vitest) + 31 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 116 KB gz, Puzzles page 4.8 KB gz) |
+| Dev server | `npm run dev` → http://localhost:5173 (Analysis `/`, Games `/games`, Openings `/openings`, Puzzles `/puzzles`) |
 
 ## 3. Feature status — what works, what doesn't
 Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built · 🔍 not verified
@@ -75,8 +76,17 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - 🟡 Background queue is in-memory: closing the tab stops it (already-saved games stay saved; "Analyse all" continues with the rest).
 - 🟡 Not in the dev browser yet: the user's own browser has no games until they click Sync (my test browser has 165 games, ~3 analysed, queue paused).
 
-### 3.5 Not built yet
-- ❌ Phase 5 puzzles · ❌ Phase 6 personal training + daily plan + Blunder check · ❌ Phase 7 endgame drills + stats page · ❌ Phase 8 PWA.
+### 3.5 Puzzles (Phase 5) — `/puzzles` (`?mode=rated|theme|review|woodpecker`)
+- ✅ Data: **30,000 Lichess puzzles** (CC0), 15 bands × 2,000 from 500 to 2000, quality-filtered (RD ≤ 90, popularity ≥ 85, plays ≥ 500), deterministic sample (seed 20261210); 73 themes; ~99 KB gz per band file, loaded on demand. All moves verified legal by a data test.
+- ✅ **Rated**: puzzles within ±100 of your puzzle rating (start **1000**, Elo, K 40 for the first 30 rated puzzles then 20); opponent's first move auto-played; board oriented to the solver; rating chip with last change (+12 / −14). Only first attempts are rated.
+- ✅ **Themes**: theme dropdown (with counts) + range (My level / 500–1000 / 1000–1500 / 1500–2000); rated too.
+- ✅ **Review**: missed puzzles (wrong move, hint or revealed) get an FSRS card and come back (first in ~1 min, then longer); tab badge shows how many are due; empty state shows when the next one is due.
+- ✅ **Woodpecker**: create a set of **100** puzzles slightly below your rating (rating−150 … rating); cycles through it; shows cycle, position, time spent and solved count, plus the last cycle's time/score.
+- ✅ Wrong move → red flash, "That's not the move. Try again." (puzzle counts as missed); after 2 misses the arrow shows; 💡 Hint highlights the piece (counts as missed); 👁 Show solution plays it out; **any checkmate is accepted** as the final move (Lichess rule). After finishing: puzzle rating, themes, "View on Lichess ↗".
+- 🟡 Rating history is logged (`puzzleLog`) but not shown yet (Phase 7 stats).
+
+### 3.6 Not built yet
+- (Phase 5 done) · ❌ Phase 6 personal training + daily plan + Blunder check · ❌ Phase 7 endgame drills + stats page · ❌ Phase 8 PWA.
 
 ## 4. Opening data (built files in `public/openings/`)
 | Course | Side | Chapters (root moves) | Lines | Traps | Status |
@@ -89,10 +99,10 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - Not covered (could become chapters): Marshall Defense 2.c4 Nf6 (15% of club games) in the QG course; 1.d4 d5 without 2.c4 (e.g. London against the user) in the Black QGD course.
 
 ## 5. Next up (in order)
-1. Ask the user whether to **commit Phase 4** on `feat/chesscom-import` (e.g. `feat: chess.com game import with saved and background analysis`) and whether to merge it into `main`. Never commit/merge unprompted.
-2. Suggest the user clicks **Sync** + **Analyse all** in their own browser (165 games ≈ 28 min at Fast depth) — Phase 6 (training from own mistakes) needs analysed games.
-3. **Phase 5 — Puzzles**: present a brief plan + TL;DR and wait for approval. Facts already verified: Lichess puzzle DB `https://database.lichess.org/lichess_db_puzzle.csv.zst` (CC0, 311 MB compressed); columns include PuzzleId, FEN, Moves (UCI; first move is the opponent's), Rating, Themes, OpeningTags (verify exact header when building). Plan agreed earlier: see the next item.
-4. Phase 5 — Puzzles (agreed): ~30k Lichess puzzles (CC0 DB, 311 MB .zst) filtered to rating **500–2000**, evenly spread, split into small rating-band chunks (~50–100 KB) loaded on demand (est. ~1.2 MB total gz); themes + rating filters; puzzle rating; missed puzzles → FSRS; **Woodpecker** mode (same set repeatedly, faster). Needs a Node extraction script (check Node zstd support or another decompressor).
+1. Ask the user whether to **commit Phase 5** on `feat/puzzles` (suggested: `feat: puzzles with rating, themes, review and woodpecker`), push it, and merge into `main` (fast-forward, as done for Phase 4). Never commit/merge/push unprompted.
+2. Remind the user to **Sync + Analyse all** in their own browser — Phase 6 needs analysed games.
+3. **Phase 6 — personal training** (plan → approval first): user's own blunders/mistakes from saved analyses (`games` table, `analysis.evals` + review kinds) → puzzles (position before the mistake, solution = engine best line, reuse the puzzle player with `acceptMate` and the review store); recurring opening deviations vs the repertoire courses → link to the line to practise; daily plan (due opening cards → personal puzzles → themed/rated puzzles); **Blunder check** mode (before a move counts, the user states/marks the opponent's threat — needs design with the user).
+4. (done) Phase 5 — Puzzles (agreed): ~30k Lichess puzzles (CC0 DB, 311 MB .zst) filtered to rating **500–2000**, evenly spread, split into small rating-band chunks (~50–100 KB) loaded on demand (est. ~1.2 MB total gz); themes + rating filters; puzzle rating; missed puzzles → FSRS; **Woodpecker** mode (same set repeatedly, faster). Needs a Node extraction script (check Node zstd support or another decompressor).
 5. Phase 6 — personal training: user's own blunders → puzzles; recurring opening deviations → openings; daily plan (due opening cards → personal puzzles → themed puzzles); **Blunder check** (before a move counts, user states the opponent's threat).
 6. Phase 7 — endgame drills (K+Q, K+R, basic K+P; positions/answers verified via `https://tablebase.lichess.ovh/standard?fen=…`, verified to work) + stats page (common mistake themes, weakest openings).
 7. Phase 8 — PWA (`vite-plugin-pwa` 2.0.0, compatible with Vite 8 — verified), offline engine/data caching, polish.
@@ -120,6 +130,13 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - Build caches: `scripts/.cache/` (explorer responses, `evals-d18.json`, openings TSV) — git-ignored, safe to delete (rebuild is slow then).
 
 ## 9. Session log (newest first)
+- **2026-12-10 — session 2 (cont.)**: user approved: commit Phase 4, private GitHub repo, merge into main, Phase 5 plan (rating start 1000, Woodpecker 100).
+  - Git: committed Phase 4 (`00b9def`), fast-forwarded `main`, created **private** repo `OmarHosny18/chess-trainer` with `gh repo create --private`, pushed `main` + `feat/chesscom-import`, new branch `feat/puzzles`.
+  - Phase 5 new: `scripts/build-puzzles.ts` + `scripts/puzzles/lib.ts` (pzstd frame splitting, CSV parsing, filter, bands, seeded reservoir sampling, legality) + tests; data `public/puzzles/` (index + 15 band files); `src/puzzles/{data,rating,store,woodpecker}.ts` + tests; `src/lib/srs.ts` (FSRS helpers moved out of openings); `src/pages/Puzzles.tsx`; `e2e/puzzles.spec.ts`.
+  - Changed: `src/db/db.ts` (Dexie v3: `puzzles`, `puzzleLog`), `src/trainer/drill.ts` + `useDrill.ts` (`acceptMate`; sound of the move actually played), `src/openings/progress.ts` (re-exports srs), routes/nav (Puzzles), `src/index.css`.
+  - Verified: full DB = 36 zstd frames / 1.18 GB / 6,217,718 puzzles, 2,008,728 pass the filter; build takes ~22 s from cache.
+  - Reset my test puzzle data in the shared dev browser (rating back to 1000).
+  - **Stopped at**: Phase 5 complete and tested, uncommitted on `feat/puzzles`; asked the user about commit/push/merge.
 - **2026-12-10 — session 2**: resumed from the memory docs; re-verified the chess.com API (ETag 304 revalidation works; `uuid` per game; `accuracies` present on some games). User approved Phase 4 with: background analysis at **Fast**, all time classes with **Rapid** default filter, **git yes**.
   - `git init`, baseline commit on `main` (864d0a4), branch `feat/chesscom-import`.
   - New: `src/games/chesscom.ts` (API parsing/validation, opening names, time controls), `sync.ts` (serial month sync with injectable deps, friendly errors), `store.ts` (Dexie deps, saved analysis builder, `useGames`), `analysisQueue.ts` (background queue, pause/resume), `src/pages/Games.tsx`, `e2e/games.spec.ts` (fake chess.com API via `page.route`), unit tests for all of them.

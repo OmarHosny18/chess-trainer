@@ -57,4 +57,16 @@ describe('drill', () => {
     expect(tryMove(newDrill(fen, ['e7e8q'], 'w'), uciToMove('e7e8n')).result).toBe('wrong')
     expect(tryMove(newDrill(fen, ['e7e8q'], 'w'), { from: 'e7', to: 'e8' }).result).toBe('complete')
   })
+
+  it('acceptMate: any checkmating move solves (puzzles); off by default', () => {
+    // back-rank mate: Re1-e8# is the only mate in this position
+    const fen = '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1'
+    const lineWithOtherMove = ['e1e7'] // pretend the stored solution were different
+    const off = tryMove(newDrill(fen, lineWithOtherMove, 'w'), uciToMove('e1e8'))
+    expect(off.result).toBe('wrong')
+    const on = tryMove(newDrill(fen, lineWithOtherMove, 'w', true), uciToMove('e1e8'))
+    expect(on.result).toBe('complete')
+    expect(on.state.line).toEqual(['e1e8'])
+    expect(tryMove(newDrill(fen, lineWithOtherMove, 'w', true), uciToMove('h2h3')).result).toBe('wrong') // not mate
+  })
 })

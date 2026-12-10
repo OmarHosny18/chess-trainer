@@ -545,3 +545,24 @@ span.button.disabled { opacity: 0.6; pointer-events: none; }
 .err.mistake { color: #e69a4a; }
 .err.inaccuracy { color: #e6c35c; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 16px 0; }
+
+/* ---------- puzzles ---------- */
+.puzzle-head { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.puzzle-tabs { display: flex; }
+.puzzle-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.puzzle-tabs button[aria-selected='true'] { background: var(--surface-3); color: var(--text); }
+.badge { font-size: 0.7rem; font-weight: 800; background: #e6c35c; color: #1c2129; border-radius: 99px; padding: 0 6px; }
+.puzzle-rating { display: flex; align-items: baseline; gap: 8px; }
+.puzzle-rating strong { font-size: 1.6rem; }
+.delta { font-weight: 800; }
+.delta.up { color: var(--best); }
+.delta.down { color: var(--danger); }
+.puzzle-filters { display: flex; gap: 8px; }
+.puzzle-filters select { flex: 1; }
+.woodpecker-info { margin: 0; }
+.woodpecker-start { display: flex; flex-direction: column; gap: 12px; }
+.woodpecker-start p { margin: 0; line-height: 1.5; }
+.puzzle-meta { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+.puzzle-meta a { color: var(--accent); }
+.theme-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.empty-board { opacity: 0.5; pointer-events: none; }
