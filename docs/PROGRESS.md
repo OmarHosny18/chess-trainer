@@ -25,8 +25,8 @@
 | Phase 5 — puzzles | ✅ done, committed `9d32d83`, merged into `main`, pushed |
 | Phase 6 — personal training + Blunder check + Home page | ✅ done, committed `0087724`, merged into `main`, pushed |
 | Phase 7 — endgame drills + stats | ⏭ **skipped** by the user (2026-12-10); plan kept below in case it's wanted later |
-| Phase 8 — PWA | ✅ done on branch `feat/pwa` (**uncommitted** — ask before committing) |
-| Git / GitHub | Local repo + **private** GitHub repo https://github.com/OmarHosny18/chess-trainer (created 2026-12-10 at the user's request; `origin`, HTTPS, `gh` logged in as OmarHosny18). `main` = `0087724`+ (Phases 1–6), pushed. Branches `feat/chesscom-import`, `feat/puzzles` pushed (merged). Start Phase 6 on a new branch `feat/personal-training` from `main`. Conventional Commits; never commit/push/merge without the user asking. `.env` is git-ignored (never pushed). |
+| Phase 8 — PWA | ✅ done, committed `9d3736d`, merged into `main`, pushed |
+| Git / GitHub | Local repo + **private** GitHub repo https://github.com/OmarHosny18/chess-trainer (created 2026-12-10 at the user's request; `origin`, HTTPS, `gh` logged in as OmarHosny18). `main` = `9d3736d`+ (Phases 1–6 + 8), pushed. Branches `feat/chesscom-import`, `feat/puzzles` pushed (merged). Start Phase 6 on a new branch `feat/personal-training` from `main`. Conventional Commits; never commit/push/merge without the user asking. `.env` is git-ignored (never pushed). |
 | Tests (last run 2026-12-10, end of Phase 8) | **158 unit (Vitest) + 38 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 118 KB gz; service worker precaches 155 files / 2.9 MB) |
 | Dev server | `npm run dev` → http://localhost:5173 (Home `/`, Analysis `/analysis`, Games, Openings, Puzzles, My mistakes `/mistakes`, Blunder check `/blunder-check`) |
 
@@ -120,7 +120,7 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 1. ~~Commit/push/merge Phase 5~~ ✅ done (`9d32d83`).
 2. ~~Commit/push/merge Phase 6~~ ✅ done (`0087724`). Start Phase 7 on a new branch `feat/endgames-stats` from `main`.
 3. Remind the user to **Sync + Analyse all** (163 of 165 games unanalysed in the shared dev browser) — My mistakes / Blunder check need analysed games.
-4. ~~Phase 8 — PWA~~ ✅ built 2026-12-10 (see §3.7). Next: ask the user to commit/push/merge `feat/pwa`; then all planned phases are done (Phase 7 skipped). Possible follow-ups if the user wants: Phase 7 (endgames + stats), save analyses of pasted PGNs, more Caro-Kann lines, Marshall/London-as-Black chapters, "Brilliant" icon, Blunder-check "find the threat" variant.
+4. ~~Phase 8 — PWA~~ ✅ built 2026-12-10 (see §3.7). Committed `9d3736d`, merged + pushed. **All planned phases are done** (Phase 7 skipped). Possible follow-ups if the user wants: Phase 7 (endgames + stats), save analyses of pasted PGNs, more Caro-Kann lines, Marshall/London-as-Black chapters, "Brilliant" icon, Blunder-check "find the threat" variant.
 5. (done) Phase 6 — personal training, Blunder check, Home.
 6. Phase 7 — endgame drills (K+Q, K+R, basic K+P; positions/answers verified via `https://tablebase.lichess.ovh/standard?fen=…`, verified to work) + stats page (common mistake themes, weakest openings).
 7. Phase 8 — PWA (`vite-plugin-pwa` 2.0.0, compatible with Vite 8 — verified), offline engine/data caching, polish.
@@ -153,7 +153,8 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
   - Added `vite-plugin-pwa@2.0.0` (dev; brings workbox-build/window 7.4.1). New: `scripts/make-icons.ts` + `public/icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`; `src/app/pwa.ts` (`useOnline`, `useInstall`), `src/app/PwaUi.tsx` (`OfflineChip`, `UpdateBar`); `e2e/pwa.spec.ts`.
   - Changed: `vite.config.ts` (VitePWA config), `index.html` (icon, apple-touch, theme-color, description), `tsconfig.app.json` (`vite-plugin-pwa/react` types), `src/app/Layout.tsx` (chip + update bar), `src/app/SettingsDialog.tsx` (install section), `src/games/sync.ts` (offline message), `src/index.css`. Deleted `public/favicon.svg` (Vite logo).
   - Fixed: garbled "Fast آ· depth 14" in the Settings analysis-depth options (stray U+0622 from an old encoding slip; only occurrence in the repo).
-  - **Stopped at**: Phase 8 complete and tested, uncommitted on `feat/pwa` (also includes the earlier PROGRESS.md change about skipping Phase 7); asked the user about commit/push/merge.
+  - Committed Phase 8 (`9d3736d`), pushed `feat/pwa`, fast-forwarded and pushed `main` (user approved).
+  - **Stopped at**: all planned phases done (Phase 7 skipped). Waiting for the user's next request (see §5 item 4 for possible follow-ups).
 - **2026-12-10 — session 2 (cont., after /compact)**: Phase 6 + Home, approved with: "Is it safe?" quiz, daily targets 10 puzzles / 5 mistakes / 1 blunder round (10 positions), Home as start page with Analysis at `/analysis`.
   - New: `src/training/positions.ts` (user moves from saved analyses, phase heuristic), `repertoire.ts` (repertoire map + first deviation + grouping), `mistakes.ts` (records, queue, `useTrainingData` with per-game cache), `blunderCheck.ts` (round builder), `activity.ts` (daily counters, streak, `DAILY` targets) + tests (`training.test.ts`, `activity.test.ts`); pages `Home.tsx`, `Mistakes.tsx`, `BlunderCheck.tsx`; `e2e/training.spec.ts`; `e2e/fakeChessCom.ts` (fake API moved out of `games.spec.ts`).
   - Changed: `src/db/db.ts` (Dexie **v4**: `mistakes`, `activity`), `src/openings/progress.ts` (activity bumps, `useAllProgress`), `src/puzzles/store.ts` (activity bump), routes (Home index, `/analysis`, `/mistakes`, `/blunder-check`), `Layout.tsx` (logo link, new nav items), `Games.tsx` (review link → `/analysis?game=`), `e2e/helpers.ts` (fixture starts at `/analysis`), `e2e/games.spec.ts`, `src/index.css`.
