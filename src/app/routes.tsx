@@ -6,7 +6,10 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { index: true, lazy: () => import('../pages/Analysis').then((m) => ({ Component: m.Analysis })) },
+      { index: true, lazy: () => import('../pages/Home').then((m) => ({ Component: m.Home })) },
+      { path: 'analysis', lazy: () => import('../pages/Analysis').then((m) => ({ Component: m.Analysis })) },
+      { path: 'mistakes', lazy: () => import('../pages/Mistakes').then((m) => ({ Component: m.Mistakes })) },
+      { path: 'blunder-check', lazy: () => import('../pages/BlunderCheck').then((m) => ({ Component: m.BlunderCheck })) },
       { path: 'games', lazy: () => import('../pages/Games').then((m) => ({ Component: m.Games })) },
       { path: 'puzzles', lazy: () => import('../pages/Puzzles').then((m) => ({ Component: m.Puzzles })) },
       { path: 'openings', lazy: () => import('../pages/Openings').then((m) => ({ Component: m.Openings })) },

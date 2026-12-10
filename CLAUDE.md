@@ -27,8 +27,9 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `src/openings/` course data types/loader, progress + FSRS (`progress.ts`), progress bar
 - `src/games/` chess.com API parsing/validation, month sync, Dexie store + saved analyses, background analysis queue
 - `src/puzzles/` puzzle data/bands, Elo rating, attempts + review cards, woodpecker; `src/lib/srs.ts` shared FSRS helpers
-- `src/pages/` Analysis (`?game=<uuid>`), Games, Puzzles (`?mode=`), Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
-- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie v3 (progress, games, archives, puzzles, puzzleLog)
+- `src/training/` personal training from saved analyses: user moves, repertoire deviations, mistake records/queue, blunder-check rounds, daily activity + streak
+- `src/pages/` Home (`/`), Analysis (`/analysis?game=<uuid>`), Games, Puzzles (`?mode=`), Mistakes (`?tab=habits`), BlunderCheck, Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
+- `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie v4 (progress, games, archives, puzzles, puzzleLog, mistakes, activity)
 - `scripts/build-openings.ts` + `scripts/openings/` — repertoire builder from Lichess explorer + Stockfish (worker pool); `scripts/build-puzzles.ts` + `scripts/puzzles/lib.ts`
 - `public/openings/*.json`, `public/puzzles/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
 
@@ -43,4 +44,4 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - Lichess explorer writes castling as king-takes-rook (`e1h1`) → match moves by SAN.
 - chessground `customSvg`: origin = square top-left, 100 units = 1 square.
 - Lichess club explorer needs a token (no scopes); masters explorer doesn't.
-- E2E fixture fails on console errors; tests that provoke errors on purpose use `test.use({ expectedConsoleErrors })`. Chess.com is faked in e2e via `page.route`.
+- E2E fixture fails on console errors; tests that provoke errors on purpose use `test.use({ expectedConsoleErrors })`. Chess.com is faked in e2e via `page.route` (`e2e/fakeChessCom.ts`); the fixture starts at `/analysis`.

@@ -217,7 +217,7 @@ export function Games() {
                       )}
                     </td>
                     <td>
-                      <Link className="button small primary" to={`/?game=${encodeURIComponent(g.id)}`}>
+                      <Link className="button small primary" to={`/analysis?game=${encodeURIComponent(g.id)}`}>
                         Review
                       </Link>
                     </td>

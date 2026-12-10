@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { SettingsButton } from './SettingsDialog'
 import { SettingsProvider } from './SettingsProvider'
 
@@ -6,14 +6,19 @@ export function Layout() {
   return (
     <SettingsProvider>
       <header className="topbar">
-        <span className="brand">Chess Trainer</span>
+        <Link to="/" className="brand" aria-label="Chess Trainer — home">
+          Chess Trainer
+        </Link>
         <nav>
           <NavLink to="/" end>
-            Analysis
+            Home
           </NavLink>
+          <NavLink to="/analysis">Analysis</NavLink>
           <NavLink to="/games">Games</NavLink>
           <NavLink to="/openings">Openings</NavLink>
           <NavLink to="/puzzles">Puzzles</NavLink>
+          <NavLink to="/mistakes">My mistakes</NavLink>
+          <NavLink to="/blunder-check">Blunder check</NavLink>
         </nav>
         <div className="topbar-end">
           <SettingsButton />

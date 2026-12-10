@@ -11,7 +11,7 @@ export const test = base.extend<{ consoleErrors: void; expectedConsoleErrors: Re
       const errors: string[] = []
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       page.on('pageerror', (e) => errors.push(e.message))
-      await page.goto('/')
+      await page.goto('/analysis')
       await use()
       expect(errors.filter((e) => !expectedConsoleErrors.some((re) => re.test(e)))).toEqual([])
     },

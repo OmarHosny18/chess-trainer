@@ -23,11 +23,12 @@
 | Phase 3 — opening trainer | ✅ done — all 4 courses built (91 lines, 47 traps) |
 | Phase 4 — chess.com import | ✅ done, committed `00b9def`, merged into `main` |
 | Phase 5 — puzzles | ✅ done, committed `9d32d83`, merged into `main`, pushed |
-| Phase 6 — personal training + Blunder check | ⏭ **next** |
-| Phases 7–8 | not started |
+| Phase 6 — personal training + Blunder check + Home page | ✅ done on branch `feat/personal-training` (**uncommitted** — ask before committing) |
+| Phase 7 — endgame drills + stats | ⏭ **next** |
+| Phase 8 — PWA | not started |
 | Git / GitHub | Local repo + **private** GitHub repo https://github.com/OmarHosny18/chess-trainer (created 2026-12-10 at the user's request; `origin`, HTTPS, `gh` logged in as OmarHosny18). `main` = `9d32d83` (Phases 1–5), pushed. Branches `feat/chesscom-import`, `feat/puzzles` pushed (merged). Start Phase 6 on a new branch `feat/personal-training` from `main`. Conventional Commits; never commit/push/merge without the user asking. `.env` is git-ignored (never pushed). |
-| Tests (last run 2026-12-10, end of Phase 5) | **142 unit (Vitest) + 31 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 116 KB gz, Puzzles page 4.8 KB gz) |
-| Dev server | `npm run dev` → http://localhost:5173 (Analysis `/`, Games `/games`, Openings `/openings`, Puzzles `/puzzles`) |
+| Tests (last run 2026-12-10, end of Phase 6) | **158 unit (Vitest) + 35 e2e (Playwright) passing**, typecheck + oxlint clean, production build OK (core chunk 117 KB gz; Home 1.7, Mistakes 4.1, BlunderCheck 2.3 KB gz) |
+| Dev server | `npm run dev` → http://localhost:5173 (Home `/`, Analysis `/analysis`, Games, Openings, Puzzles, My mistakes `/mistakes`, Blunder check `/blunder-check`) |
 
 ## 3. Feature status — what works, what doesn't
 Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built · 🔍 not verified
@@ -85,8 +86,18 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - ✅ Wrong move → red flash, "That's not the move. Try again." (puzzle counts as missed); after 2 misses the arrow shows; 💡 Hint highlights the piece (counts as missed); 👁 Show solution plays it out; **any checkmate is accepted** as the final move (Lichess rule). After finishing: puzzle rating, themes, "View on Lichess ↗".
 - 🟡 Rating history is logged (`puzzleLog`) but not shown yet (Phase 7 stats).
 
-### 3.6 Not built yet
-- (Phase 5 done) · ❌ Phase 6 personal training + daily plan + Blunder check · ❌ Phase 7 endgame drills + stats page · ❌ Phase 8 PWA.
+### 3.6 Home + personal training (Phase 6)
+- ✅ **Home** `/` = landing page; the "Chess Trainer" logo links there. Welcome line, **day streak** (consecutive local days with any training; survives until the end of today), nudges ("Sync from Chess.com" when no games; "N games not analysed yet → Analyse them"), **Today's plan** checklist with Start/More buttons: Opening reviews (done when nothing is due), Your mistakes 0/5, Blunder check 0/1 round, Rated puzzles 0/10 (mistakes/blunder items show "Analyse your games first" when no game is analysed), section cards with key numbers. Old `/?game=<id>` links redirect to `/analysis?game=<id>`.
+- ✅ **Analysis moved to `/analysis`** (Games "Review" links updated).
+- ✅ **My mistakes** `/mistakes` — Practice tab: every blunder/mistake/miss **you** made in analysed games (with a known better move) as "find a better move" from the position before it; accepted = engine best, any mate, or a move within Lichess's tolerance (engine-checked at depth 14, same rule as Learn from mistakes); replaying the game move → "That's the move you played"; 💡 Hint (highlights the piece), 👁 Show move; afterwards "Best was X. In the game, Y was answered by Z", ▶ Watch the best line, Open game, Next. Queue = due first, then new ones from the newest games; filters by phase (opening/middlegame/endgame) and kind. Each attempt schedules the mistake (FSRS). Verified on the user's real games (7 mistakes in 2 analysed games).
+- ✅ **Opening habits** tab: for every synced game (analysis not needed), the first move where **you** left your repertoire (all 4 courses), grouped by position+move, most frequent first: "Move 1 (Black): you played e5, your course plays c6 · Caro-Kann …" with ×count, "Last game" and **Practise line** (opens the course line in Practice).
+- ✅ **Blunder check** `/blunder-check` — rounds of 10 positions from your games: "You're about to play X. Is it safe?" (blue arrow) → ✓ Safe / ⚠ Unsafe. Unsafe = your mistakes/blunders with a punishing reply; safe = your best/great/excellent moves; up to half unsafe. Correct "Unsafe" → you must play the opponent's punishing move (2-strike arrow). Explanation after each; ▶ Show the punishment; score at the end; a finished round counts for today.
+- ✅ Daily activity is recorded by openings (Learn/Practice/Drill/Trap runs), puzzles (every attempt; rated ones separately), mistakes and blunder rounds.
+- 🟡 Game phase is a simple heuristic (endgame when non-pawn material ≤ 26, opening up to move 12).
+- 🟡 Blunder check "find the threat" variant (name the opponent's threat after their move) not built — could be added later.
+
+### 3.7 Not built yet
+- ❌ Phase 7 endgame drills + stats page · ❌ Phase 8 PWA.
 
 ## 4. Opening data (built files in `public/openings/`)
 | Course | Side | Chapters (root moves) | Lines | Traps | Status |
@@ -100,10 +111,11 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 
 ## 5. Next up (in order)
 1. ~~Commit/push/merge Phase 5~~ ✅ done (`9d32d83`).
-2. Remind the user to **Sync + Analyse all** in their own browser — Phase 6 needs analysed games.
-3. **Phase 6 — personal training** (plan → approval first): user's own blunders/mistakes from saved analyses (`games` table, `analysis.evals` + review kinds) → puzzles (position before the mistake, solution = engine best line, reuse the puzzle player with `acceptMate` and the review store); recurring opening deviations vs the repertoire courses → link to the line to practise; daily plan (due opening cards → personal puzzles → themed/rated puzzles); **Blunder check** mode (before a move counts, the user states/marks the opponent's threat — needs design with the user).
+2. Ask the user whether to **commit Phase 6** on `feat/personal-training` (suggested: `feat: home page, personal training from own mistakes and blunder check`), push, and fast-forward `main`. Never commit/push/merge unprompted.
+3. Remind the user to **Sync + Analyse all** (163 of 165 games unanalysed in the shared dev browser) — My mistakes / Blunder check need analysed games.
+4. **Phase 7 plan** (approval first): endgame drills + stats page (see item 7).
 4. (done) Phase 5 — Puzzles (agreed): ~30k Lichess puzzles (CC0 DB, 311 MB .zst) filtered to rating **500–2000**, evenly spread, split into small rating-band chunks (~50–100 KB) loaded on demand (est. ~1.2 MB total gz); themes + rating filters; puzzle rating; missed puzzles → FSRS; **Woodpecker** mode (same set repeatedly, faster). Needs a Node extraction script (check Node zstd support or another decompressor).
-5. Phase 6 — personal training: user's own blunders → puzzles; recurring opening deviations → openings; daily plan (due opening cards → personal puzzles → themed puzzles); **Blunder check** (before a move counts, user states the opponent's threat).
+5. (done) Phase 6 — personal training, Blunder check, Home.
 6. Phase 7 — endgame drills (K+Q, K+R, basic K+P; positions/answers verified via `https://tablebase.lichess.ovh/standard?fen=…`, verified to work) + stats page (common mistake themes, weakest openings).
 7. Phase 8 — PWA (`vite-plugin-pwa` 2.0.0, compatible with Vite 8 — verified), offline engine/data caching, polish.
 
@@ -130,6 +142,11 @@ Legend: ✅ works & tested · 🟡 works, partly tested/limited · ❌ not built
 - Build caches: `scripts/.cache/` (explorer responses, `evals-d18.json`, openings TSV) — git-ignored, safe to delete (rebuild is slow then).
 
 ## 9. Session log (newest first)
+- **2026-12-10 — session 2 (cont., after /compact)**: Phase 6 + Home, approved with: "Is it safe?" quiz, daily targets 10 puzzles / 5 mistakes / 1 blunder round (10 positions), Home as start page with Analysis at `/analysis`.
+  - New: `src/training/positions.ts` (user moves from saved analyses, phase heuristic), `repertoire.ts` (repertoire map + first deviation + grouping), `mistakes.ts` (records, queue, `useTrainingData` with per-game cache), `blunderCheck.ts` (round builder), `activity.ts` (daily counters, streak, `DAILY` targets) + tests (`training.test.ts`, `activity.test.ts`); pages `Home.tsx`, `Mistakes.tsx`, `BlunderCheck.tsx`; `e2e/training.spec.ts`; `e2e/fakeChessCom.ts` (fake API moved out of `games.spec.ts`).
+  - Changed: `src/db/db.ts` (Dexie **v4**: `mistakes`, `activity`), `src/openings/progress.ts` (activity bumps, `useAllProgress`), `src/puzzles/store.ts` (activity bump), routes (Home index, `/analysis`, `/mistakes`, `/blunder-check`), `Layout.tsx` (logo link, new nav items), `Games.tsx` (review link → `/analysis?game=`), `e2e/helpers.ts` (fixture starts at `/analysis`), `e2e/games.spec.ts`, `src/index.css`.
+  - Fixed during testing: Blunder-check round count was lost when the page reloaded right after the last answer → the save is awaited before the score shows.
+  - **Stopped at**: Phase 6 complete and tested, uncommitted on `feat/personal-training`; asked the user about commit/push/merge.
 - **2026-12-10 — session 2 (cont.)**: user approved: commit Phase 4, private GitHub repo, merge into main, Phase 5 plan (rating start 1000, Woodpecker 100).
   - Git: committed Phase 4 (`00b9def`), fast-forwarded `main`, created **private** repo `OmarHosny18/chess-trainer` with `gh repo create --private`, pushed `main` + `feat/chesscom-import`, new branch `feat/puzzles`.
   - Phase 5 new: `scripts/build-puzzles.ts` + `scripts/puzzles/lib.ts` (pzstd frame splitting, CSV parsing, filter, bands, seeded reservoir sampling, legality) + tests; data `public/puzzles/` (index + 15 band files); `src/puzzles/{data,rating,store,woodpecker}.ts` + tests; `src/lib/srs.ts` (FSRS helpers moved out of openings); `src/pages/Puzzles.tsx`; `e2e/puzzles.spec.ts`.

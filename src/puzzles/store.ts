@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { db, type PuzzleLog, type PuzzleRecord } from '../db/db'
 import { nextCard } from '../lib/srs'
+import { bumpActivity } from '../training/activity'
 import type { PuzzleRow } from './data'
 
 export interface Attempt {
@@ -45,6 +46,7 @@ export async function recordAttempt(a: Attempt) {
     await db.puzzles.put(applyAttempt(prev, a))
     await db.puzzleLog.add({ at: Date.now(), id: a.row[0], mode: a.mode, solved: isClean(a), rated: a.rated, ratingAfter: a.ratingAfter, ms: a.ms })
   })
+  await bumpActivity({ puzzles: 1, ratedPuzzles: a.rated ? 1 : 0 })
 }
 
 /** All puzzle records, live (ids seen, review cards). */

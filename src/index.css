@@ -566,3 +566,33 @@ span.button.disabled { opacity: 0.6; pointer-events: none; }
 .puzzle-meta a { color: var(--accent); }
 .theme-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .empty-board { opacity: 0.5; pointer-events: none; }
+
+/* ---------- home + personal training ---------- */
+a.brand { color: var(--text); text-decoration: none; }
+.home-page { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.home-head h1 { margin: 0 0 4px; font-size: 1.8rem; }
+.home-head p { margin: 0; }
+.streak { display: flex; flex-direction: column; align-items: center; padding: 10px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.streak strong { font-size: 1.8rem; line-height: 1; }
+.streak span { font-size: 0.8rem; color: var(--muted); }
+.today { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+.today h2 { color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.15rem; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; }
+.plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.plan-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.plan-item .check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-weight: 800; flex: none; }
+.plan-item.done .check { background: var(--best); border-color: var(--best); color: #fff; }
+.plan-item.done strong { color: var(--muted); }
+.plan-text { display: flex; flex-direction: column; flex: 1; }
+.home-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.home-card { padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.home-card:hover { border-color: var(--accent); }
+.home-card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.home-card p { margin: 0; }
+.training-page { display: flex; flex-direction: column; gap: 14px; max-width: 900px; }
+.training-page .intro { line-height: 1.55; max-width: 640px; }
+.empty-note { padding: 18px; border-radius: 10px; background: var(--surface); }
+.habit-count { font-weight: 800; font-size: 1.05rem; min-width: 36px; color: #e6c35c; }
+.bad-move { color: var(--danger); font-weight: 700; }
+.good-move { color: var(--best); font-weight: 700; }
+button.danger { background: rgb(242 112 106 / 0.18); border-color: rgb(242 112 106 / 0.5); color: var(--danger); font-weight: 700; }

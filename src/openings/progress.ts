@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { db, type Progress } from '../db/db'
 import { nextCard } from '../lib/srs'
+import { bumpActivity } from '../training/activity'
 
 export { nextCard, ratingFor } from '../lib/srs'
 export const progressKey = (course: string, item: string) => `${course}:${item}`
@@ -17,16 +18,21 @@ async function upsert(course: string, item: string, kind: Progress['kind'], chan
 }
 
 /** Finished the Learn walkthrough. */
-export const markSeen = (course: string, item: string, kind: Progress['kind']) => upsert(course, item, kind, (p) => ({ ...p, seen: true }))
+export const markSeen = async (course: string, item: string, kind: Progress['kind']) => {
+  await upsert(course, item, kind, (p) => ({ ...p, seen: true }))
+  await bumpActivity({ openings: 1 })
+}
 
 /** A practice / drill / trap run finished: update the schedule and the learned flag. */
-export const recordRun = (course: string, item: string, kind: Progress['kind'], mistakes: number, hints: number) =>
-  upsert(course, item, kind, (p) => ({
+export const recordRun = async (course: string, item: string, kind: Progress['kind'], mistakes: number, hints: number) => {
+  await upsert(course, item, kind, (p) => ({
     ...p,
     learned: p.learned || (mistakes === 0 && hints === 0),
     lastMistakes: mistakes,
     card: nextCard(p.card, mistakes, hints),
   }))
+  await bumpActivity({ openings: 1 })
+}
 
 /** Live progress of one course (re-renders when any of it changes). */
 export function useCourseProgress(course: string | undefined) {
@@ -86,4 +92,17 @@ export function courseStats(ids: string[], lineIds: string[], progress: Map<stri
     practised: scheduled.length,
     nextDue: upcoming.length ? new Date(Math.min(...upcoming.map((d) => d.getTime()))) : null,
   }
+}
+
+/** All opening progress rows, live (Home page totals). */
+export function useAllProgress() {
+  const [rows, setRows] = useState<Progress[] | null>(null)
+  useEffect(() => {
+    const sub = liveQuery(() => db.progress.toArray()).subscribe({
+      next: setRows,
+      error: (err) => console.error('[progress] read failed', err),
+    })
+    return () => sub.unsubscribe()
+  }, [])
+  return rows
 }

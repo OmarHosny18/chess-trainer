@@ -53,12 +53,36 @@ export interface PuzzleLog {
   ms: number
 }
 
+/** Training state of one of the user's own mistakes (the position itself is derived from the saved game). */
+export interface MistakeRecord {
+  /** `${gameId}:${ply}` */
+  id: string
+  attempts: number
+  solved: number
+  lastAt: number
+  card?: Card
+  due?: number
+}
+
+/** What the user trained on one local day (drives the Today checklist and the streak). */
+export interface Activity {
+  /** Local date, YYYY-MM-DD */
+  day: string
+  openings: number
+  puzzles: number
+  ratedPuzzles: number
+  mistakes: number
+  blunderRounds: number
+}
+
 export const db = new Dexie('chess-trainer') as Dexie & {
   progress: EntityTable<Progress, 'key'>
   games: EntityTable<StoredGame, 'id'>
   archives: EntityTable<Archive, 'url'>
   puzzles: EntityTable<PuzzleRecord, 'id'>
   puzzleLog: EntityTable<PuzzleLog, 'seq'>
+  mistakes: EntityTable<MistakeRecord, 'id'>
+  activity: EntityTable<Activity, 'day'>
 }
 
 db.version(1).stores({ progress: 'key, course' })
@@ -71,4 +95,14 @@ db.version(3).stores({
   archives: 'url',
   puzzles: 'id, due',
   puzzleLog: '++seq, at',
+})
+// v4 (Phase 6): personal training + daily activity
+db.version(4).stores({
+  progress: 'key, course',
+  games: 'id, endTime, timeClass, outcome',
+  archives: 'url',
+  puzzles: 'id, due',
+  puzzleLog: '++seq, at',
+  mistakes: 'id, due',
+  activity: 'day',
 })
