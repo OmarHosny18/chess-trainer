@@ -10,7 +10,10 @@
   --good: #7fd18b;
   --danger: #f2706a;
   --radius: 12px;
-  --board-size: min(calc(100vh - 130px), 760px);
+  /* Board + side panel scale with the window's width AND height (never overflow sideways).
+     Width overhead = page padding 64 + eval bar 30 + 2 gaps 36 + ~20 for a vertical scrollbar. */
+  --panel-w: clamp(340px, 32vw, 460px);
+  --board-size: max(300px, min(calc(100vh - 130px), calc(100vw - var(--panel-w) - 150px), 760px));
   color-scheme: dark;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -18,7 +21,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 1100px; background: var(--bg); }
+body { margin: 0; background: var(--bg); }
 h2 { font-size: 0.85rem; margin: 0; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 h3 { font-size: 0.95rem; margin: 18px 0 8px; }
 h3:first-child { margin-top: 0; }
@@ -26,13 +29,14 @@ h3:first-child { margin-top: 0; }
 /* ---------- top bar ---------- */
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 32px;
+  gap: 10px 32px;
   padding: 12px 32px;
   border-bottom: 1px solid var(--border);
 }
 .brand { font-weight: 800; font-size: 1.2rem; }
-.topbar nav { display: flex; gap: 22px; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .topbar nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
 .topbar nav a.active, .topbar nav a:hover { color: var(--text); }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
@@ -100,7 +104,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 }
 
 .panel {
-  width: 460px;
+  width: var(--panel-w);
   height: var(--board-size);
   display: flex;
   flex-direction: column;
@@ -601,3 +605,19 @@ button.danger { background: rgb(242 112 106 / 0.18); border-color: rgb(242 112 1
 .offline-chip { font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgb(230 195 92 / 0.18); color: #e6c35c; }
 .update-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px; background: rgb(79 143 247 / 0.15); border-bottom: 1px solid var(--border); font-size: 0.92rem; }
 .update-bar button { padding: 5px 12px; }
+
+/* ---------- smaller windows ---------- */
+@media (max-width: 1100px) {
+  .topbar, .page { padding-left: 20px; padding-right: 20px; }
+  .topbar nav { gap: 6px 14px; }
+  .home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* narrow: the side panel moves under the board */
+@media (max-width: 900px) {
+  :root { --board-size: max(280px, min(calc(100vw - 110px), calc(100vh - 130px), 760px)); }
+  .analysis-layout { flex-wrap: wrap; }
+  .panel { width: calc(var(--board-size) + 48px); height: auto; min-height: 420px; max-height: 80vh; }
+  .course-grid { grid-template-columns: minmax(0, 1fr); }
+  .openings-head, .course-header { flex-wrap: wrap; align-items: flex-start; }
+  .games-table { display: block; overflow-x: auto; }
+}

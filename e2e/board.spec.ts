@@ -91,3 +91,13 @@ test('keyboard shortcuts are ignored while the settings dialog is open', async (
   await page.keyboard.press('Escape')
   await expect(current(page)).toHaveText('e4')
 })
+
+test('smaller windows: board and panel scale to fit, no sideways scroll', async ({ page }) => {
+  for (const size of [{ width: 960, height: 1000 }, { width: 800, height: 900 }, { width: 1280, height: 600 }]) {
+    await page.setViewportSize(size)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow, `${size.width}x${size.height}`).toBe(0)
+    const board = await page.locator('.board-frame').boundingBox()
+    expect(board!.x, `${size.width}x${size.height}`).toBeGreaterThanOrEqual(0)
+  }
+})
