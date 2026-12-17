@@ -612,11 +612,14 @@ button.danger { background: rgb(242 112 106 / 0.18); border-color: rgb(242 112 1
   .topbar nav { gap: 6px 14px; }
   .home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* narrow: the side panel moves under the board */
-@media (max-width: 900px) {
-  :root { --board-size: max(280px, min(calc(100vw - 110px), calc(100vh - 130px), 760px)); }
+/* below 1200px wide a side panel would shrink the board: stack it under the board instead,
+   and let the board use the full width (capped by the window height so it stays on screen) */
+@media (max-width: 1200px) {
+  :root { --board-size: max(280px, min(calc(100vw - 140px), calc(100vh - 130px))); }
   .analysis-layout { flex-wrap: wrap; }
   .panel { width: calc(var(--board-size) + 48px); height: auto; min-height: 420px; max-height: 80vh; }
+}
+@media (max-width: 900px) {
   .course-grid { grid-template-columns: minmax(0, 1fr); }
   .openings-head, .course-header { flex-wrap: wrap; align-items: flex-start; }
   .games-table { display: block; overflow-x: auto; }

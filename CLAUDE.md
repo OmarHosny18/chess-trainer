@@ -16,6 +16,7 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `npm run dev` — dev server (http://localhost:5173). After renaming/deleting modules, restart it (Vite caches old paths).
 - `npm run typecheck` · `npm run lint` (oxlint) · `npm test` (Vitest: `src/**/*.test.ts`, `scripts/**/*.test.ts`) · `npm run test:e2e` (Playwright on the production build, port 4174).
 - `npm run build:openings [-- --only=queens-gambit,london]` — rebuild opening data (needs `LICHESS_TOKEN` in `.env`; cached in `scripts/.cache`, reruns ~seconds).
+- `launcher/ChessTrainer.cmd` — desktop launcher (Desktop shortcut "Chess Trainer" points to it): builds if `dist/` is missing, starts `npm run preview -- --port 4173 --strictPort` minimised if the port is free, opens `chrome --app=http://localhost:4173`. The user's real app + data live at **localhost:4173**. After code changes run `npm run build` (the launcher doesn't rebuild an existing `dist/`).
 - `node scripts/make-icons.ts` — regenerate app icons (`public/icon*.{svg,png}`, `apple-touch-icon.png`) from the cburnett knight.
 - PWA (service worker, manifest) exists only in `npm run build` / `npm run preview`, not in `npm run dev`.
 - `npm run build:puzzles` — rebuild `public/puzzles/` from the Lichess puzzle DB (downloads 311 MB once to `scripts/.cache`; ~22 s after that).

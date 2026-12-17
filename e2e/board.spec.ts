@@ -92,12 +92,16 @@ test('keyboard shortcuts are ignored while the settings dialog is open', async (
   await expect(current(page)).toHaveText('e4')
 })
 
-test('smaller windows: board and panel scale to fit, no sideways scroll', async ({ page }) => {
-  for (const size of [{ width: 960, height: 1000 }, { width: 800, height: 900 }, { width: 1280, height: 600 }]) {
-    await page.setViewportSize(size)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    expect(overflow, `${size.width}x${size.height}`).toBe(0)
-    const board = await page.locator('.board-frame').boundingBox()
-    expect(board!.x, `${size.width}x${size.height}`).toBeGreaterThanOrEqual(0)
+test('smaller windows: board and panel scale to fit, no sideways scroll; stacked below 1200px', async ({ page }) => {
+  await page.locator('.board-frame').waitFor()
+  for (const [width, height, stacked] of [[1280, 600, false], [1199, 900, true], [960, 1000, true], [800, 900, true]] as const) {
+    await page.setViewportSize({ width, height })
+    const label = `${width}x${height}`
+    // the board redraws a frame after a resize: wait for the layout to settle
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: label }).toBe(0)
+    const board = (await page.locator('.board-frame').boundingBox())!
+    const panel = (await page.locator('.panel').boundingBox())!
+    expect(board.x, label).toBeGreaterThanOrEqual(0)
+    expect(panel.y >= board.y + board.height, label).toBe(stacked)
   }
 })
