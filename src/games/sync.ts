@@ -1,6 +1,12 @@
 import { archiveListUrl, isMonthComplete, parseArchiveList, parseGames, type ArchiveRef, type StoredGame } from './chesscom'
 
-export class SyncError extends Error {}
+export class SyncError extends Error {
+  readonly notFound: boolean
+  constructor(message: string, notFound = false) {
+    super(message)
+    this.notFound = notFound
+  }
+}
 
 export interface SyncDeps {
   fetchJson(url: string, signal: AbortSignal): Promise<unknown>
@@ -51,7 +57,7 @@ export async function fetchJson(url: string, signal: AbortSignal): Promise<unkno
     if (signal.aborted) throw err
     throw new SyncError(navigator.onLine ? "Couldn't reach Chess.com. Check your internet connection." : "You're offline. Connect to the internet to sync your games.")
   }
-  if (res.status === 404) throw new SyncError('No Chess.com player with that username. Check it in ⚙ Settings.')
+  if (res.status === 404) throw new SyncError('No Chess.com player with that username.', true)
   if (res.status === 429) throw new SyncError('Chess.com is rate-limiting requests. Try again in a minute.')
   if (!res.ok) throw new SyncError(`Chess.com returned an error (HTTP ${res.status}). Try again later.`)
   return res.json()

@@ -45,6 +45,11 @@ export function Games() {
     } catch (err) {
       if (c.signal.aborted) return
       if (!(err instanceof SyncError)) console.error('[games] sync failed', err)
+      // unknown player: ask for the name again, keeping the typo to fix
+      else if (err.notFound) {
+        setNameDraft(name)
+        setUsername('')
+      }
       setMessage({ tone: 'error', text: err instanceof Error && err instanceof SyncError ? err.message : 'Sync failed. Try again.' })
     } finally {
       if (!c.signal.aborted) setSyncing(null)
@@ -74,6 +79,14 @@ export function Games() {
             {isUsername(username) ? (
               <>
                 Chess.com · <strong>{username}</strong>
+                {!syncing && (
+                  <>
+                    {' '}
+                    <button type="button" className="link" onClick={() => (setNameDraft(username), setUsername(''), setMessage(null))}>
+                      Change
+                    </button>
+                  </>
+                )}
                 {lastSync > 0 && ` · last synced ${timeAgo(new Date(lastSync), now)}`}
               </>
             ) : (

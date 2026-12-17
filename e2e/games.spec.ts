@@ -81,6 +81,8 @@ test.describe('new user', () => {
     await save.click()
     await expect(page.getByTestId('sync-message')).toContainText('imported')
     await expect(page.getByTestId('sync')).toBeVisible()
+    await page.getByRole('button', { name: 'Change' }).click()
+    await expect(page.getByRole('textbox', { name: 'Chess.com username' })).toHaveValue('OmarH0sny')
   })
 })
 
@@ -93,10 +95,12 @@ test.describe('errors', () => {
   await page.goto('/games')
   await page.getByTestId('sync').click()
   await expect(page.getByRole('alert')).toContainText('No Chess.com player with that username')
+  // unknown player → asked again, with the name kept to fix
+  await expect(page.getByRole('textbox', { name: 'Chess.com username' })).toHaveValue('OmarH0sny')
 
   await page.unroute('https://api.chess.com/**')
   await fakeChessCom(page, { status: 429 })
-  await page.getByTestId('sync').click()
+  await page.getByTestId('save-username').click()
   await expect(page.getByRole('alert')).toContainText('rate-limiting')
 
   await page.goto('/analysis?game=<script>')
