@@ -3,7 +3,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { Course, CourseSummary } from './data'
 
-const DIR = 'public/openings'
+const DIR = 'public/data/openings'
 const index: CourseSummary[] = existsSync(`${DIR}/index.json`) ? JSON.parse(readFileSync(`${DIR}/index.json`, 'utf8')) : []
 
 const replay = (ucis: string[]) => {

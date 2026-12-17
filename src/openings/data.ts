@@ -72,12 +72,12 @@ function getJson<T>(url: string): Promise<T> {
 
 const SAFE_ID = /^[a-z0-9-]{1,40}$/
 
-export const loadIndex = () => getJson<CourseSummary[]>('/openings/index.json')
+export const loadIndex = () => getJson<CourseSummary[]>('/data/openings/index.json')
 
 export function loadCourse(id: string) {
   // The id comes from the URL: only known-safe slugs reach fetch.
   if (!SAFE_ID.test(id)) return Promise.reject(new Error('Unknown course'))
-  return getJson<Course>(`/openings/${id}.json`)
+  return getJson<Course>(`/data/openings/${id}.json`)
 }
 
 /** A trap belongs to a line when the line passes through the trap's starting position. */

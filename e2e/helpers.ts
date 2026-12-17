@@ -4,10 +4,13 @@ import { test as base, expect, type Page } from '@playwright/test'
  * Every test fails if the page logs an error; each test starts on the analysis page.
  * A test that provokes errors on purpose lists them with `test.use({ expectedConsoleErrors: [...] })`.
  */
-export const test = base.extend<{ consoleErrors: void; expectedConsoleErrors: RegExp[] }>({
+export const test = base.extend<{ consoleErrors: void; expectedConsoleErrors: RegExp[]; username: string }>({
   expectedConsoleErrors: [[], { option: true }],
+  // Chess.com username stored before the page loads; '' = a new user with none set.
+  username: ['OmarH0sny', { option: true }],
   consoleErrors: [
-    async ({ page, expectedConsoleErrors }, use) => {
+    async ({ page, expectedConsoleErrors, username }, use) => {
+      if (username) await page.addInitScript((u) => localStorage.setItem('chess-trainer:username', JSON.stringify(u)), username)
       const errors: string[] = []
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       page.on('pageerror', (e) => errors.push(e.message))

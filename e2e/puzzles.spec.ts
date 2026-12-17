@@ -9,9 +9,9 @@ async function currentPuzzle(page: Page) {
   const status = page.getByTestId('puzzle-status')
   await expect(status).toHaveText(/Your turn/, { timeout: 15_000 })
   const id = (await status.getAttribute('data-puzzle'))!
-  const index = (await (await page.request.get('/puzzles/index.json')).json()) as { bands: { file: string }[] }
+  const index = (await (await page.request.get('/data/puzzles/index.json')).json()) as { bands: { file: string }[] }
   for (const b of index.bands) {
-    const rows = (await (await page.request.get(`/puzzles/${b.file}`)).json()) as Row[]
+    const rows = (await (await page.request.get(`/data/puzzles/${b.file}`)).json()) as Row[]
     const row = rows.find((r) => r[0] === id)
     if (row) return { id, fen: row[1], moves: row[2].split(' '), rating: row[3], themes: row[4].split(' ') }
   }

@@ -19,7 +19,7 @@ interface CourseJson {
 const COURSE = 'queens-gambit' // White course: the user moves first
 
 async function course(page: Page, id = COURSE) {
-  return (await (await page.request.get(`/openings/${id}.json`)).json()) as CourseJson
+  return (await (await page.request.get(`/data/openings/${id}.json`)).json()) as CourseJson
 }
 
 /** The user's moves of a line from move 1 (White's for a White course). */
@@ -44,7 +44,7 @@ function trapLine(t: Trap, side: 'w' | 'b') {
 }
 
 test('course grid: cards, side filter and search', async ({ page }) => {
-  const index = (await (await page.request.get('/openings/index.json')).json()) as { side: 'w' | 'b' }[]
+  const index = (await (await page.request.get('/data/openings/index.json')).json()) as { side: 'w' | 'b' }[]
   await page.getByRole('link', { name: 'Openings' }).click()
   const cards = page.getByTestId('course-card')
   await expect(cards).toHaveCount(index.length)

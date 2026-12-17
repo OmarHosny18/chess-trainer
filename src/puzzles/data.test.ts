@@ -3,7 +3,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { PuzzleIndex, PuzzleRow } from './data'
 
-const DIR = 'public/puzzles'
+const DIR = 'public/data/puzzles'
 const index: PuzzleIndex | null = existsSync(`${DIR}/index.json`) ? JSON.parse(readFileSync(`${DIR}/index.json`, 'utf8')) : null
 
 describe('generated puzzle data', () => {

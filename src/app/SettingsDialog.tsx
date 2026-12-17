@@ -84,8 +84,8 @@ export function SettingsButton() {
                 if (isUsername(e.target.value)) s.setUsername(e.target.value)
               }}
             />
-            <p className={`small ${nameValid ? 'muted' : 'error'}`}>
-              {nameValid ? 'Used to know which side you played.' : '3–25 letters, numbers, _ or -'}
+            <p className={`small ${nameValid || !nameDraft ? 'muted' : 'error'}`}>
+              {nameValid || !nameDraft ? 'Used to import your games and know which side you played.' : '3–25 letters, numbers, _ or -'}
             </p>
 
             <h3>Game analysis</h3>

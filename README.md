@@ -58,7 +58,7 @@ Open http://localhost:4173 and choose **⚙ Settings → Install Chess Trainer a
 | `npm test` · `npm run test:e2e` | Unit tests (Vitest) · browser tests (Playwright) |
 | `npm run typecheck` · `npm run lint` | TypeScript · oxlint |
 | `npm run screenshots` | Rebuild and regenerate the README screenshots with demo data (fake Chess.com account) |
-| `npm run build:puzzles` | Rebuild `public/puzzles/` from the Lichess puzzle DB (311 MB download, cached) |
+| `npm run build:puzzles` | Rebuild `public/data/puzzles/` from the Lichess puzzle DB (311 MB download, cached) |
 | `npm run build:openings` | Rebuild the opening courses from the Lichess explorer + Stockfish. Needs `LICHESS_TOKEN` in `.env` (see `.env.example`; a token with no scopes is enough) |
 
 The built puzzle and opening data are committed, so you only need these scripts to regenerate them.

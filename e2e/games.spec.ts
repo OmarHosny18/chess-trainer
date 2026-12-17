@@ -69,6 +69,21 @@ test('pause and resume the background analysis', async ({ page }) => {
   await expect(page.getByTestId('queue-bar')).toContainText(/All \d+ games analysed/, { timeout: 90_000 })
 })
 
+test.describe('new user', () => {
+  test.use({ username: '' })
+
+  test('enter a username on the Games page, then sync', async ({ page }) => {
+    await fakeChessCom(page)
+    await page.goto('/games')
+    const save = page.getByTestId('save-username')
+    await expect(save).toBeDisabled()
+    await page.getByRole('textbox', { name: 'Chess.com username' }).fill('OmarH0sny')
+    await save.click()
+    await expect(page.getByTestId('sync-message')).toContainText('imported')
+    await expect(page.getByTestId('sync')).toBeVisible()
+  })
+})
+
 test.describe('errors', () => {
   // the browser itself logs failed HTTP responses; the app must still show friendly messages
   test.use({ expectedConsoleErrors: [/Failed to load resource: the server responded with a status of (404|429)/] })

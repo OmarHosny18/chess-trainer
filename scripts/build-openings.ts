@@ -1,5 +1,5 @@
 /**
- * Builds public/openings/*.json from Lichess club games + Stockfish.
+ * Builds public/data/openings/*.json from Lichess club games + Stockfish.
  *   node --env-file=.env scripts/build-openings.ts [--only=queens-gambit,london]
  * Needs LICHESS_TOKEN (no scopes). Responses and evals are cached in scripts/.cache, so reruns are fast.
  */
@@ -10,7 +10,7 @@ import { COURSES, LINES_PER_COURSE, PLIES_PAST_ROOT } from './openings/courses.t
 import { ENGINE_DEPTH, epd, EXPLORER_PARAMS, explorer, openingNames, stockfish, type OpeningName } from './openings/sources.ts'
 import { buildTree, playUci, type Trap } from './openings/tree.ts'
 
-const OUT = 'public/openings'
+const OUT = 'public/data/openings'
 
 const token = process.env.LICHESS_TOKEN
 if (!token) {

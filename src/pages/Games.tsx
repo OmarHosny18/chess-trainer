@@ -16,7 +16,8 @@ const RESULT_LABEL: Record<Outcome, string> = { win: 'W', loss: 'L', draw: 'D' }
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function Games() {
-  const { username } = useSettings()
+  const { username, setUsername } = useSettings()
+  const [nameDraft, setNameDraft] = useState('')
   const games = useGames()
   const queue = useAnalysisQueue()
   const now = useNow()
@@ -31,14 +32,14 @@ export function Games() {
 
   useEffect(() => () => ctrl.current?.abort(), [])
 
-  async function sync() {
-    if (!isUsername(username)) return
+  async function sync(name = username) {
+    if (!isUsername(name)) return
     ctrl.current?.abort()
     const c = (ctrl.current = new AbortController())
     setSyncing('starting')
     setMessage(null)
     try {
-      const r = await syncGames(username, dbSyncDeps, { signal: c.signal, onProgress: setSyncing })
+      const r = await syncGames(name, dbSyncDeps, { signal: c.signal, onProgress: setSyncing })
       setLastSync(Date.now())
       setMessage({ tone: 'good', text: r.newGames ? `${r.newGames} new game${r.newGames === 1 ? '' : 's'} imported.` : 'Already up to date.' })
     } catch (err) {
@@ -76,15 +77,43 @@ export function Games() {
                 {lastSync > 0 && ` · last synced ${timeAgo(new Date(lastSync), now)}`}
               </>
             ) : (
-              'Set your Chess.com username in ⚙ Settings first.'
+              'Enter your Chess.com username to import your games.'
             )}
           </p>
         </div>
-        <div className="games-actions">
-          <button type="button" className="primary" onClick={sync} disabled={!!syncing || !isUsername(username)} data-testid="sync">
-            {syncing ? (syncing === 'starting' ? 'Connecting…' : `Fetching ${syncing.label} (${syncing.month}/${syncing.months})…`) : '⟳ Sync from Chess.com'}
-          </button>
-        </div>
+        {isUsername(username) ? (
+          <div className="games-actions">
+            <button type="button" className="primary" onClick={() => sync()} disabled={!!syncing} data-testid="sync">
+              {syncing ? (syncing === 'starting' ? 'Connecting…' : `Fetching ${syncing.label} (${syncing.month}/${syncing.months})…`) : '⟳ Sync from Chess.com'}
+            </button>
+          </div>
+        ) : (
+          <form
+            className="games-actions"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const name = nameDraft.trim()
+              if (!isUsername(name)) return
+              setUsername(name)
+              void sync(name)
+            }}
+          >
+            <input
+              type="text"
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              placeholder="Chess.com username"
+              aria-label="Chess.com username"
+              maxLength={25}
+              spellCheck={false}
+              autoComplete="off"
+              autoFocus
+            />
+            <button type="submit" className="primary" disabled={!isUsername(nameDraft.trim())} data-testid="save-username">
+              Save &amp; sync
+            </button>
+          </form>
+        )}
       </header>
 
       {message && (

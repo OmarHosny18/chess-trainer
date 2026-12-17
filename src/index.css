@@ -519,6 +519,7 @@ span.button.disabled { opacity: 0.6; pointer-events: none; }
 /* ---------- games ---------- */
 .games-page { max-width: 1200px; margin: 0 auto; }
 .games-actions { display: flex; gap: 10px; }
+.games-actions button { white-space: nowrap; }
 .notice { margin: -8px 0 14px; padding: 9px 12px; border-radius: 8px; font-size: 0.92rem; }
 .notice.good { background: rgb(127 176 66 / 0.15); color: var(--best); }
 .notice.error { background: rgb(242 112 106 / 0.15); color: var(--danger); }

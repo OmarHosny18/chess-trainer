@@ -35,7 +35,7 @@ Stack: Vite 8 + React 19 + TypeScript 7, React Router 8, chessground (board), ch
 - `src/pages/` Home (`/`), Analysis (`/analysis?game=<uuid>`), Games, Puzzles (`?mode=`), Mistakes (`?tab=habits`), BlunderCheck, Openings (grid), Course, OpeningTrainer — lazy-loaded routes in `src/app/routes.tsx`
 - `src/app/` layout, settings (localStorage via `src/db/useSetting.ts`), icons; `src/db/db.ts` Dexie v4 (progress, games, archives, puzzles, puzzleLog, mistakes, activity)
 - `scripts/build-openings.ts` + `scripts/openings/` — repertoire builder from Lichess explorer + Stockfish (worker pool); `scripts/build-puzzles.ts` + `scripts/puzzles/lib.ts`
-- `public/openings/*.json`, `public/puzzles/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
+- `public/data/openings/*.json`, `public/data/puzzles/*.json` built data · `public/pieces/` Lichess piece sets · `public/sounds/` · `e2e/` Playwright specs
 
 ## Conventions
 - All chess content comes from engines/real data (Stockfish, Lichess explorer/DBs/tablebase/opening names) — never invented. Judgement thresholds are ported from Lichess source (cited in code comments).

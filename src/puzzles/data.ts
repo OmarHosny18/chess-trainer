@@ -48,13 +48,13 @@ function getJson<T>(url: string): Promise<T> {
   return p
 }
 
-export const loadPuzzleIndex = () => getJson<PuzzleIndex>('/puzzles/index.json')
+export const loadPuzzleIndex = () => getJson<PuzzleIndex>('/data/puzzles/index.json')
 
 /** Loads (and caches) one rating band. File names come from our own index only. */
 export async function loadBand(index: PuzzleIndex, i: number): Promise<Puzzle[]> {
   const band = index.bands[i]
   if (!band || !/^b\d{3,4}\.json$/.test(band.file)) throw new Error('Unknown puzzle band')
-  return (await getJson<PuzzleRow[]>(`/puzzles/${band.file}`)).map(fromRow)
+  return (await getJson<PuzzleRow[]>(`/data/puzzles/${band.file}`)).map(fromRow)
 }
 
 /** Bands overlapping a rating range. */

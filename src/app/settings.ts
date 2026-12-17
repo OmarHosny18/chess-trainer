@@ -19,7 +19,7 @@ export function useSettingsState() {
   const [boardTheme, setBoardTheme] = useSetting('boardTheme', DEFAULT_BOARD, isString)
   const [soundOn, setSoundOn] = useSetting('soundOn', true, isBool)
   const [volume, setVolume] = useSetting('volume', 0.7, isVolume)
-  const [username, setUsername] = useSetting('username', 'OmarH0sny', isUsername)
+  const [username, setUsername] = useSetting('username', '', isUsername)
   const [analysisDepth, setAnalysisDepth] = useSetting<AnalysisDepth>('analysisDepth', 'standard', isDepth)
   return {
     pieceSet, setPieceSet, boardTheme, setBoardTheme, soundOn, setSoundOn, volume, setVolume,

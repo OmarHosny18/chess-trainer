@@ -29,17 +29,17 @@ export default defineConfig({
       workbox: {
         // app shell, pieces, sounds, opening courses and the Stockfish engine (wasm ≈ 1.85 MB) work offline
         globPatterns: ['**/*.{js,css,html,svg,png,mp3,wasm,json,webmanifest}'],
-        globIgnores: ['puzzles/**'],
+        globIgnores: ['data/puzzles/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         // puzzle bands (≈ 300 KB each) are cached the first time they're used; chess.com / Lichess APIs are never cached
         runtimeCaching: [
           {
-            urlPattern: /\/puzzles\/b\d+\.json$/,
+            urlPattern: /\/data\/puzzles\/b\d+\.json$/,
             handler: 'CacheFirst',
             options: { cacheName: 'puzzle-bands', expiration: { maxEntries: 20 } },
           },
-          { urlPattern: /\/puzzles\/index\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'puzzle-index' } },
+          { urlPattern: /\/data\/puzzles\/index\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'puzzle-index' } },
         ],
       },
     }),

@@ -1,5 +1,5 @@
 /**
- * Builds public/puzzles/*.json from the Lichess puzzle database (CC0).
+ * Builds public/data/puzzles/*.json from the Lichess puzzle database (CC0).
  *   node scripts/build-puzzles.ts
  * Downloads lichess_db_puzzle.csv.zst once into scripts/.cache (311 MB), then keeps 2,000 good puzzles
  * per 100-point band from 500 to 2000 (30,000 total), sampled deterministically.
@@ -26,7 +26,7 @@ import {
 
 const URL = 'https://database.lichess.org/lichess_db_puzzle.csv.zst'
 const CACHE = 'scripts/.cache/lichess_db_puzzle.csv.zst'
-const OUT = 'public/puzzles'
+const OUT = 'public/data/puzzles'
 const SEED = 20261210
 
 if (!existsSync(CACHE)) {
