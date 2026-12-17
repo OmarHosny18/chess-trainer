@@ -79,14 +79,6 @@ export function Games() {
             {isUsername(username) ? (
               <>
                 Chess.com · <strong>{username}</strong>
-                {!syncing && (
-                  <>
-                    {' '}
-                    <button type="button" className="link" onClick={() => (setNameDraft(username), setUsername(''), setMessage(null))}>
-                      Change
-                    </button>
-                  </>
-                )}
                 {lastSync > 0 && ` · last synced ${timeAgo(new Date(lastSync), now)}`}
               </>
             ) : (
@@ -96,6 +88,9 @@ export function Games() {
         </div>
         {isUsername(username) ? (
           <div className="games-actions">
+            <button type="button" onClick={() => (setNameDraft(username), setUsername(''), setMessage(null))} disabled={!!syncing}>
+              Switch account
+            </button>
             <button type="button" className="primary" onClick={() => sync()} disabled={!!syncing} data-testid="sync">
               {syncing ? (syncing === 'starting' ? 'Connecting…' : `Fetching ${syncing.label} (${syncing.month}/${syncing.months})…`) : '⟳ Sync from Chess.com'}
             </button>

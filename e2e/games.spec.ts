@@ -81,7 +81,7 @@ test.describe('new user', () => {
     await save.click()
     await expect(page.getByTestId('sync-message')).toContainText('imported')
     await expect(page.getByTestId('sync')).toBeVisible()
-    await page.getByRole('button', { name: 'Change' }).click()
+    await page.getByRole('button', { name: 'Switch account' }).click()
     await expect(page.getByRole('textbox', { name: 'Chess.com username' })).toHaveValue('OmarH0sny')
   })
 })
