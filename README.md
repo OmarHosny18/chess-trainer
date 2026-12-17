@@ -1,32 +1,68 @@
-# React + TypeScript + Vite
+# Chess Trainer
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A personal chess training app that runs entirely in your browser. It reviews your Chess.com games with Stockfish, teaches opening repertoires, serves rated puzzles, and turns your own mistakes into exercises. Built to go from ~950 to 1200 rapid.
 
-Currently, two official plugins are available:
+No accounts and no server: everything is stored locally (IndexedDB), and it can be installed as an app that works offline.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Game analysis**: import a PGN or open a synced game. Stockfish 19 rates every move (Book, Best, Great, Inaccuracy, Mistake, Miss, Blunder, using Lichess's thresholds), shows accuracy, an eval graph and the best line. *Learn from your mistakes* replays your errors as exercises.
+- **Chess.com import**: sync your games by username, then analyse them all in the background. Reviews are saved.
+- **Opening trainer**: Queen's Gambit and London (White), Caro-Kann and Queen's Gambit Declined (Black). Learn, Practice and spaced-repetition Drill modes, with traps to punish or avoid.
+- **Puzzles**: 30,000 Lichess puzzles rated 500–2000. Rated mode with your own puzzle rating, themes, review of missed puzzles, and Woodpecker cycles.
+- **Personal training**: replay your own blunders, see where you leave your repertoire, and a *Blunder check* quiz ("is this move safe?").
+- **Home**: a daily plan and a training streak.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All chess content comes from engines and real data (Stockfish, the Lichess opening explorer, puzzle database and opening names). Nothing is hand-written.
 
-## Expanding the Oxlint configuration
+## Getting started
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Requires **Node.js 22.18+** and a desktop Chromium browser (Chrome or Edge).
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install          # also copies the Stockfish engine into public/engine
+npm run dev          # http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Set your Chess.com username in **⚙ Settings**, then use **Games → Sync**.
+
+### Install it / use it offline
+
+The service worker only exists in the production build:
+
+```bash
+npm run build
+npm run preview -- --port 4173
+```
+
+Open http://localhost:4173 and choose **⚙ Settings → Install Chess Trainer as an app**. After the first visit it works offline, except for Chess.com sync and the opening-book labels. On Windows, `launcher/ChessTrainer.cmd` builds if needed, starts the server and opens the app window, so you can point a desktop shortcut at it.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` / `build` / `preview` | Develop, build, serve the build |
+| `npm test` · `npm run test:e2e` | Unit tests (Vitest) · browser tests (Playwright) |
+| `npm run typecheck` · `npm run lint` | TypeScript · oxlint |
+| `npm run build:puzzles` | Rebuild `public/puzzles/` from the Lichess puzzle DB (311 MB download, cached) |
+| `npm run build:openings` | Rebuild the opening courses from the Lichess explorer + Stockfish. Needs `LICHESS_TOKEN` in `.env` (see `.env.example`; a token with no scopes is enough) |
+
+The built puzzle and opening data are committed, so you only need these scripts to regenerate them.
+
+## Tech
+
+Vite · React 19 · TypeScript · React Router · [chessground](https://github.com/lichess-org/chessground) (board) · [chess.js](https://github.com/jhlywa/chess.js) · [Stockfish 19](https://github.com/nmrugg/stockfish.js) (WebAssembly) · Dexie (IndexedDB) · [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (spaced repetition) · vite-plugin-pwa.
+
+Project notes for contributors: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains how each part works.
+
+## Credits
+
+- [Lichess](https://lichess.org): opening explorer, [puzzle database](https://database.lichess.org/#puzzles) (CC0), [opening names](https://github.com/lichess-org/chess-openings) (CC0), move sounds, piece sets, and the move-judgement and accuracy formulas.
+- Piece sets keep their own licenses (listed in `src/board/themes.ts`). California, Maestro and Staunty are **CC BY-NC-SA 4.0** (non-commercial).
+- Stockfish developers. Chess.com's [public API](https://www.chess.com/news/view/published-data-api) for game import.
+
+Not affiliated with Lichess or Chess.com.
+
+## License
+
+[GPL-3.0](LICENSE), as required by chessground and Stockfish.
