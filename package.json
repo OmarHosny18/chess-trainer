@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "build:openings": "node --env-file=.env scripts/build-openings.ts",
-    "build:puzzles": "node scripts/build-puzzles.ts"
+    "build:puzzles": "node scripts/build-puzzles.ts",
+    "screenshots": "npm run build && node scripts/screenshots.ts"
   },
   "dependencies": {
     "@lichess-org/chessground": "10.5",

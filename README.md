@@ -4,6 +4,19 @@ A personal chess training app that runs entirely in your browser. It reviews you
 
 No accounts and no server: everything is stored locally (IndexedDB), and it can be installed as an app that works offline.
 
+![Game review: Stockfish labels every move and shows the better line](docs/screenshots/analysis.png)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.png) **Home**: daily plan and streak | ![Games](docs/screenshots/games.png) **Games**: synced Chess.com games with accuracy and errors |
+| ![Opening course](docs/screenshots/opening-course.png) **Opening course**: lines, steps and traps | ![Opening trainer](docs/screenshots/opening-trainer.png) **Opening trainer**: learn with arrows, then practise |
+| ![Puzzles](docs/screenshots/puzzles.png) **Puzzles**: rated, by theme, review, Woodpecker | ![My mistakes](docs/screenshots/my-mistakes.png) **My mistakes**: find a better move than in your game |
+| ![Blunder check](docs/screenshots/blunder-check.png) **Blunder check**: is this move safe? | |
+
+<sub>Screenshots use demo data (`npm run screenshots`): the user "DemoPlayer", Morphy's 1858 Opera Game and short test games.</sub>
+
 ## Features
 
 - **Game analysis**: import a PGN or open a synced game. Stockfish 19 rates every move (Book, Best, Great, Inaccuracy, Mistake, Miss, Blunder, using Lichess's thresholds), shows accuracy, an eval graph and the best line. *Learn from your mistakes* replays your errors as exercises.
@@ -44,6 +57,7 @@ Open http://localhost:4173 and choose **⚙ Settings → Install Chess Trainer a
 | `npm run dev` / `build` / `preview` | Develop, build, serve the build |
 | `npm test` · `npm run test:e2e` | Unit tests (Vitest) · browser tests (Playwright) |
 | `npm run typecheck` · `npm run lint` | TypeScript · oxlint |
+| `npm run screenshots` | Rebuild and regenerate the README screenshots with demo data (fake Chess.com account) |
 | `npm run build:puzzles` | Rebuild `public/puzzles/` from the Lichess puzzle DB (311 MB download, cached) |
 | `npm run build:openings` | Rebuild the opening courses from the Lichess explorer + Stockfish. Needs `LICHESS_TOKEN` in `.env` (see `.env.example`; a token with no scopes is enough) |
 
